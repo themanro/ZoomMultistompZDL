@@ -561,6 +561,7 @@
       <div class="striptools">
         <button id="backup">Backup bank</button>
         <button id="restoreBtn">Restore…</button>
+        <button id="clearBank" title="Writes an Empty patch into all 50, as ✕ erase does for one">Clear all patches…</button>
         <input type="file" id="restore" accept=".syx" style="display:none">
       </div>
       <div id="librows" class="hint">Connect loads the current patch. Click <b>Reload bank</b> to list all 50 (pedal cycles out loud — mute your amp).</div>
@@ -585,7 +586,7 @@
   <details open id="editorSection"><summary>Editor</summary><p id="editorSwitch" class="hint">You're using the classic editor. <a href="editor.html">Switch to the new editor</a>: the same features in the newer design.</p></details>
   <details open><summary>Appearance</summary><div id="appearanceTools" class="bar"></div></details>
   <details><summary>MIDI controller</summary><p class="hint">Use an external controller to move knobs and select effect slots.</p><div id="controllerTools" class="bar"></div></details>
-  <details><summary>Advanced</summary><div id="advancedTools" class="bar"></div><h3>Pedal bank backup</h3><p class="hint">Back up before replacing stored patches. Restore overwrites pedal memory.</p><div id="bankTools" class="bar"></div></details>
+  <details><summary>Advanced</summary><div id="advancedTools" class="bar"></div><h3>Pedal bank backup</h3><p class="hint">Back up before replacing stored patches. Restore and Clear all patches overwrite pedal memory.</p><div id="bankTools" class="bar"></div></details>
   <details id="diagnosticsSection"><summary>Diagnostics</summary><p class="hint">Troubleshooting and recovery tools. Blind writes replace the whole edit buffer.</p><label><input type="checkbox" id="showProbes"> Show diagnostic probes in effect lists</label><label title="How long a slot in 4–6 is switched off while it takes new knob values. Shorter is a shorter sound gap; if knobs in slots 4–6 stop changing the sound, raise it.">Slot 4–6 update gap <input type="number" id="bounceMs" min="0" max="200" step="5" style="width:5em"> ms</label><button id="directEditTrial" title="Temporary test for the current session: sends live parameter messages to slots 4–6 without automatic patch writes or bypass toggles. Judge the audio, not only the displayed values.">Test direct edits in slots 4–6</button><div id="diagnosticTools" class="bar"></div><details><summary>Developer diagnostics</summary><p class="hint">Protocol experiments for development. Tests can change audible settings and the pedal may auto-save them.</p><div id="developerTools"></div></details></details>
 </dialog>
 <dialog id="effectsDrawer" class="drawer" aria-labelledby="effectsTitle">
@@ -605,8 +606,8 @@
   </div>
   <details id="fxZoomBox"><summary>Zoom's effects on the pedal</summary>
     <p class="hint">Zoom's own effects fill most of the pedal (about 683 of its 700 blocks): removing ones you never use is how to make room. Patches that use a removed effect show an empty slot. Put one back from Zoom's updater (below) or a backup, so back up all files first. Only effects in the pedal's effect list are offered; files the pedal keeps for itself are not.</p>
-    <div class="bar"><button id="fxZoomList" type="button" title="Reads every effect's ID from the pedal: about half a minute the first time">List them</button><button id="fxZoomRemoveSel" type="button" hidden disabled title="Removes every ticked effect in one go: the effect list is written once, then the files are deleted">Remove selected</button><button id="fxZoomClearSel" type="button" hidden>Clear ticks</button></div>
-    <p class="hint" id="fxZoomTickHint" hidden>Tick the effects to remove (Shift-click ticks a range), then click Remove selected.</p>
+    <div class="bar"><button id="fxZoomList" type="button" title="Reads every effect's ID from the pedal: about half a minute the first time">List them</button><button id="fxZoomRemoveSel" type="button" hidden disabled title="Removes every ticked effect in one go: the effect list is written once, then the files are deleted">Remove selected</button><button id="fxZoomSelAll" type="button" hidden>Select all</button><button id="fxZoomClearSel" type="button" hidden>Clear ticks</button></div>
+    <p class="hint" id="fxZoomTickHint" hidden>Tick the effects to remove (Shift-click ticks a range, or Select all), then click Remove selected. At least one effect has to stay on the pedal: to remove all of Zoom's, install yours first.</p>
     <p id="fxZoomStatus" class="hint" role="status" aria-live="polite"></p>
     <div id="fxZoomRows" class="fx-rows" role="table" aria-label="Zoom's effects on the pedal"></div>
   </details>
@@ -1852,6 +1853,25 @@ async function restoreBank(file){
   }
   busy=false; renderLibrary(); await refreshCurrent();
   log(`bank restored: ${Math.min(patches.length,50)} patches`);
+}
+// All 50 patches erased at once: an Empty patch in each, as ✕ erase writes one (libDelete), through Restore's
+// writeRaw, whose timing is proven over a whole bank. For a pedal being set up from scratch.
+async function clearBank(){
+  if(!midiOut){banner("Connect MIDI first.");return;}
+  if(READ_ONLY){banner("This pedal is connected read-only, so its patches can't be cleared.");return;}
+  if(!confirm("Erase ALL 50 patches on the pedal? Each becomes an Empty patch, and this can't be undone here: click Backup bank first if you might want them back.\n\nErase all 50?"))return;
+  busy=true; busySince=performance.now();
+  const raw=encodePatch(emptyPatch());
+  try{
+    for(let k=0;k<50;k++){
+      await writeRaw(k,raw);
+      libraryRaw[k]=raw.slice(); library[k]=emptyPatch();
+      if(k%10===9){log(`cleared ${k+1}`);renderLibrary();}
+    }
+  }finally{ busy=false; }
+  renderLibrary(); await refreshCurrent();
+  log("bank cleared: all 50 patches are Empty");
+  banner("All 50 patches are now Empty.");
 }
 async function refreshCurrent(){
   if(curProg!=null){ send([0xc0,curProg]); await sleep(60); }
@@ -3211,6 +3231,7 @@ function syncMotionControl(){
 $("readall").onclick=midiAction(readAll);
 $("backup").onclick=midiAction(backupBank);
 $("restoreBtn").onclick=()=>$("restore").click();
+$("clearBank").onclick=midiAction(clearBank);
 $("restore").onchange=midiAction(ev=>{const f=ev.target.files[0];ev.target.value="";if(f)return restoreBank(f);});
 /* ---- local library wiring ---- */
 $("locfolder").onchange=e=>{curFolder=+e.target.value;renderLocalLib();};
@@ -4256,7 +4277,7 @@ const fsVersion=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:-1;};
 // Zoom's effects from the updater the user chose (ZdlStrip, zdl_strip.js).
 // Zoom's effects on the pedal, a separate list: read once asked (every
 // effect's ID and the effect list), then kept current by each scan.
-let fsZoomShown=false,fsZoomFlst=null;
+let fsZoomShown=false,fsZoomFlst=null,fsZoomListed=[];
 async function fsZoomRead(){
   await fsAllIds(t=>{$("fxZoomStatus").textContent=t;});
   fsProg("Reading the effect list",4108);
@@ -4274,20 +4295,21 @@ const fsZoomSel=new Set();let fsZoomLastTick=-1;
 function fsZoomSelUpdate(zoom){
   const sel=zoom.filter(x=>fsZoomSel.has(x.f.name.toUpperCase()));
   const blocks=sel.reduce((t,x)=>t+fsBlocks(x.f.size),0);
-  const rm=$("fxZoomRemoveSel"),clr=$("fxZoomClearSel");
-  rm.hidden=clr.hidden=$("fxZoomTickHint").hidden=!zoom.length;
-  rm.disabled=!sel.length;clr.disabled=!sel.length;
+  const rm=$("fxZoomRemoveSel"),clr=$("fxZoomClearSel"),all=$("fxZoomSelAll");
+  rm.hidden=clr.hidden=all.hidden=$("fxZoomTickHint").hidden=!zoom.length;
+  rm.disabled=!sel.length;clr.disabled=!sel.length;all.disabled=sel.length===zoom.length;
   rm.textContent=sel.length?"Remove selected ("+sel.length+", frees "+blocks+" blocks)":"Remove selected";
 }
 function fsRenderZoom(){
   const rows=$("fxZoomRows");rows.textContent="";
-  if(!fsZoomShown||!fsFiles){for(const id of ["fxZoomRemoveSel","fxZoomClearSel","fxZoomTickHint"])$(id).hidden=true;return;}
+  if(!fsZoomShown||!fsFiles){fsZoomListed=[];for(const id of ["fxZoomRemoveSel","fxZoomClearSel","fxZoomSelAll","fxZoomTickHint"])$(id).hidden=true;return;}
   const zoom=fsFiles.files.map(f=>({f,e:fsZoomOf(f.name,f.info)}))
     .filter(x=>x.e&&(!fsZoomFlst||fsListHas(fsZoomFlst,x.f.name)))
     .sort((a,b)=>a.e.category.localeCompare(b.e.category)||a.e.name.localeCompare(b.e.name));
   const blocks=zoom.reduce((t,x)=>t+fsBlocks(x.f.size),0);
   $("fxZoomStatus").textContent=zoom.length+" of Zoom's effects on the pedal, using "+blocks+" blocks.";
-  const listed=new Set(zoom.map(x=>x.f.name.toUpperCase()));
+  fsZoomListed=zoom.map(x=>x.f.name.toUpperCase());
+  const listed=new Set(fsZoomListed);
   for(const n of [...fsZoomSel])if(!listed.has(n))fsZoomSel.delete(n);
   fsZoomLastTick=-1;fsZoomSelUpdate(zoom);
   if(!zoom.length)return;
@@ -4463,6 +4485,7 @@ $("fxReadUpdater").onclick=midiAction(fsReadUpdater);
 $("fxZoomList").onclick=midiAction(fsZoomList);
 $("fxZoomRemoveSel").onclick=midiAction(()=>fsRemoveMany([...fsZoomSel]));
 $("fxZoomClearSel").onclick=()=>{fsZoomSel.clear();fsRenderZoom();};
+$("fxZoomSelAll").onclick=()=>{for(const n of fsZoomListed)fsZoomSel.add(n);fsRenderZoom();};
 $("fxNamFile").onchange=fsNamPick;
 $("fxNamName").onchange=()=>{fsNamSlots();fsNamDsp();};
 $("fxNamName").oninput=()=>fsPreview("nam");
@@ -4626,7 +4649,7 @@ function setupNavigation(){
   const themeLabel=document.createElement("span");themeLabel.textContent="Screen style ";$("theme").before(themeLabel);
   move("motionwrap","appearanceTools");move("ctrlin","controllerTools",true);move("cclearn","controllerTools");move("devname","controllerTools");
   for(const id of ["store","storebtn"])move(id,"advancedTools");
-  for(const id of ["backup","restoreBtn","restore"])move(id,"bankTools");
+  for(const id of ["backup","restoreBtn","restore","clearBank"])move(id,"bankTools");
   move("trace","diagnosticTools",true);move("diag","diagnosticTools");move("repair","diagnosticTools");
   move("directEditTrial","developerTools");move("showProbes","developerTools",true);
   move("diagpanel","developerTools");move("log","developerTools");$("diagpanel").hidden=false;$("log").hidden=false;$("diagtoggle").hidden=true;

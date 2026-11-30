@@ -7,6 +7,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **Set up a pedal from scratch:** **Clear all patches…** (Settings → Advanced →
+  Pedal bank backup) writes an Empty patch into all 50, as ✕ erase does for one,
+  after one confirm. **Select all** in Effects → Zoom's effects on the pedal ticks
+  every listed Zoom effect for Remove selected; at least one effect has to stay on
+  the pedal, so install yours first to remove all of Zoom's.
 - **Store no longer guesses patch 1.** A patch chosen on the pedal sends nothing
   over USB (an MS-70CDR on MIDISTOMP 2.0.4), so after Connect the editor doesn't
   know which patch is on: the header shows `--`, and Store asks which number to

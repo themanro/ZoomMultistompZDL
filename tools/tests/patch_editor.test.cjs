@@ -131,6 +131,20 @@ test('the slot on the pedal screen: stored as 6 minus the slot number (hardware,
  for(let s=0;s<6;s++){const p=c.decodePatch(c.base);p.curfx=s;const raw=c.encodePatch(p,c.base);
   assert.equal(stored(raw),5-s);assert.equal(c.decodePatch(raw).curfx,s);}
 });
+test('Clear all patches writes an Empty patch into all 50, and nothing when cancelled or read-only',async()=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ for(const [answer,readOnly,writes] of [[true,false,50],[false,false,0],[true,true,0]]){
+  const sent=[];const c=context({DEVID:97,midiOut:{},READ_ONLY:readOnly,library:[],libraryRaw:[],confirm:()=>answer,
+   send:m=>sent.push(m),zx:b=>[0xf0,0x52,0,97,...b,0xf7],renderLibrary:()=>{},refreshCurrent:async()=>{}});
+  vm.runInContext(codec+'\n'+fn('emptyPatch')+'\n'+fn('storeTo')+'\n'+fn('writeRaw')+'\n'+fn('clearBank'),c);
+  await c.clearBank();
+  const stores=sent.filter(m=>m[4]===0x32).map(m=>m[8]);
+  assert.deepEqual(stores,writes?Array.from({length:50},(_,k)=>k):[]);
+  const dumps=sent.filter(m=>m.length===146);
+  assert.equal(dumps.length,writes);
+  for(const d of dumps){assert.equal(c.decodePatch(d).name,'Empty');assert.equal(d[3],97);}
+ }
+});
 test('same-topology refresh retains slot arrays and DOM while accepting real renames',()=>{
  let renders=0;let updates=0;const values=[];const old=[1,42,7];
  const c=context({patch:{name:'Old',fx:[old]},KNOBREG:[[{_receive:v=>values.push(v)}]],
