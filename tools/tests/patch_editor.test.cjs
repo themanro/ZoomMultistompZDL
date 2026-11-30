@@ -121,6 +121,16 @@ test('all slot parameter edits preserve raw name bytes and collectors',()=>{
  const p=c.decodePatch(c.base);p.name='New name';const raw=c.encodePatch(p,c.base);
  assert.equal(c.decodePatch(raw).name,'New name');assert.equal(raw[133],0);
 });
+test('the slot on the pedal screen: stored as 6 minus the slot number (hardware, 2026-11-30)',()=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ const c=context();vm.runInContext(codec+";globalThis.base=EMPTY146.slice();",c);
+ const stored=d=>((d[130]&1)<<2)+((d[125]&8)>>2)+((d[129]&0x40)>>6);
+ const at=n=>{const d=c.base.slice();d[129]=(d[129]&~0x40)|((n&1)<<6);d[125]=(d[125]&~8)|((n&2)<<2);d[130]=(d[130]&~1)|((n&4)>>2);return d;};
+ // Read off the pedal: slot 4 on screen stored 2, slot 1 stored 5.
+ assert.equal(c.decodePatch(at(2)).curfx,3);assert.equal(c.decodePatch(at(5)).curfx,0);
+ for(let s=0;s<6;s++){const p=c.decodePatch(c.base);p.curfx=s;const raw=c.encodePatch(p,c.base);
+  assert.equal(stored(raw),5-s);assert.equal(c.decodePatch(raw).curfx,s);}
+});
 test('same-topology refresh retains slot arrays and DOM while accepting real renames',()=>{
  let renders=0;let updates=0;const values=[];const old=[1,42,7];
  const c=context({patch:{name:'Old',fx:[old]},KNOBREG:[[{_receive:v=>values.push(v)}]],

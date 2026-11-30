@@ -784,7 +784,11 @@ function decodePatch(d){
   p.name=NAMIDX.map(i=>{const c=d[i]; return (c>=0x20&&c<=0x7e)?String.fromCharCode(c):" ";}).join("").replace(/ +$/,"");
   for(let s=0;s<6;s++){const f=[];for(let k=0;k<11;k++)f.push(getBits(d,BITS[s][k]));p.fx.push(f);}
   p.maxfx=(d[130]&0x1c)>>2;
-  p.curfx=6-(((d[130]&1)<<2)+((d[125]&8)>>2)+((d[129]&0x40)>>6));
+  // The slot the pedal's screen shows, 0-based. The pedal stores 6 minus the slot NUMBER
+  // (1-6): slot 1 = 5 ... slot 6 = 0 (read off an MS-70CDR on MIDISTOMP 2.0.4, 2026-11-30:
+  // stored 2 with slot 4 on screen, 5 with slot 1). Reading it as 6 - index put every
+  // screen jump one slot to the right.
+  p.curfx=Math.max(0,Math.min(5,5-(((d[130]&1)<<2)+((d[125]&8)>>2)+((d[129]&0x40)>>6))));
   p.dsp=d[129]&0x3f;
   return p;
 }
@@ -822,7 +826,7 @@ function encodePatch(p, base){
   const baseMax=(base&&base.length===146)?((base[130]&0x1c)>>2):0;
   const newMax=Math.max(wantMax,baseMax);
   if(newMax>0) d[130]=(d[130]&~0x1c)|(newMax<<2);
-  let c=Math.max(0,6-Math.min(p.curfx,6));   // inverse of decode: curfx = 6 - stored
+  const c=5-Math.max(0,Math.min(5,p.curfx|0));   // inverse of decode: stored = 6 - slot number
   d[129]=(d[129]&~0x40)|((c&1)<<6);
   d[125]=(d[125]&~0x8)|((c&2)<<2);
   d[130]=(d[130]&~1)|((c&4)>>2);
@@ -1620,8 +1624,8 @@ function focusSlot(s,force){
 // effect" (curfx) changed to that slot. A plain patch write is silent (it
 // refreshes nothing but bypass, see docs/MIDI-PARAM-EDIT.md) and this works
 // for all six slots, where the 0x31 nudge above can't reach 4-6.
-// UNPROVEN that curfx is a 0-based slot index the screen follows; the log
-// line records what the pedal reports back so a hardware test settles it.
+// curfx is the 0-based slot the screen shows (decodePatch); the log line records
+// what the pedal reports back.
 const _focusByWrite=midiAction(async function(s){
   await waitIdle(3000);
   busy=true; busySince=performance.now();

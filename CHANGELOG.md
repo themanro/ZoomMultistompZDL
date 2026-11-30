@@ -7,6 +7,10 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **Clicking a slot shows that slot on the pedal**, not the one to its right.
+  The patch stores 6 minus the slot number shown, read off an MS-70CDR on
+  MIDISTOMP 2.0.4 (slot 4 stored 2, slot 1 stored 5); the editor had read it as
+  6 minus a 0-based index.
 - **Remove several of Zoom's effects at once** (Effects → Zoom's effects on the
   pedal): tick them (Shift-click ticks a range) and click Remove selected. One
   confirm, the effect list written once (nothing is deleted if that write

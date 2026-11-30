@@ -317,8 +317,10 @@ Two corrections to it, both checked against hardware:
   write, 40 ms, off, 110 ms, on. Whether 20 ms still makes the pedal re-read
   the knobs is not yet confirmed on hardware
 * a click on a slot writes the pedal's own patch back with only `curfx`
-  changed, to move the pedal's screen (unproven: that curfx is a 0-based slot
-  index the screen follows; the log records the readback)
+  changed, to move the pedal's screen. The patch stores 6 minus the slot
+  number shown (slot 1 = 5 … slot 6 = 0; read off an MS-70CDR on MIDISTOMP
+  2.0.4, 2026-11-30). Before that fix the editor read it as 6 minus a 0-based
+  index, so the screen jumped one slot to the right of the one clicked
 * incoming `0x31` mirrors the hardware into the editor for every slot, so the
   editor follows knobs turned on the pedal
 
