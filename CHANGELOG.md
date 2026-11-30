@@ -7,6 +7,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **Store no longer guesses patch 1.** A patch chosen on the pedal sends nothing
+  over USB (an MS-70CDR on MIDISTOMP 2.0.4), so after Connect the editor doesn't
+  know which patch is on: the header shows `--`, and Store asks which number to
+  save into until you open a patch from the list. Reload bank goes back to the
+  patch you were on by matching its contents, instead of to patch 1.
 - **Clicking a slot shows that slot on the pedal**, not the one to its right.
   The patch stores 6 minus the slot number shown, read off an MS-70CDR on
   MIDISTOMP 2.0.4 (slot 4 stored 2, slot 1 stored 5); the editor had read it as

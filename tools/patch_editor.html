@@ -932,7 +932,10 @@ let midiIn=null, midiOut=null, patch=null, rawPatch=null;
 let rawFromPedal=null;
 let lastTxPatch=null;                       // last 146-byte patch PE sent, for byte-level diffing
 let library=new Array(50).fill(null), libraryRaw=new Array(50).fill(null), pendingDump=null, busy=false;
-let curProg=0;                                 // currently-loaded program (was the top-bar dropdown)
+// The program the pedal plays, or null while unknown. A patch chosen on the pedal sends nothing over USB (an MS-70CDR
+// on MIDISTOMP 2.0.4, 2026-11-30), so only a program change this editor sent, or one a pedal sends by itself, sets it.
+let curProg=null;
+const progLabel=()=>curProg==null?"?":String(curProg+1);
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // One user transaction owns MIDI until its reads and scheduled writes finish.
@@ -1001,7 +1004,7 @@ function updateEditorHeading(){
   const connected=!!midiOut&&midiOut.state!=="disconnected";
   // The model and firmware go in the pill, unless a page around the editor shows them itself (editor.html sets MW_SHELL).
   $("connectionState").textContent=!connected?"○ Offline":PEDAL_ID&&!window.MW_SHELL?"● "+PEDAL_ID.model+(PEDAL_ID.fw?" · "+fwLabel(PEDAL_ID):""):"● Connected";
-  $("currentPatch").textContent=patch?((connected?String(curProg+1).padStart(2,"0")+" · ":"")+(patch.name||"Untitled")):"No patch loaded";
+  $("currentPatch").textContent=patch?((connected?(curProg==null?"--":String(curProg+1).padStart(2,"0"))+" · ":"")+(patch.name||"Untitled")):"No patch loaded";
   $("editStatus").textContent=hasLocalEdits&&editPatchGeneration===patchGeneration?"Unsaved changes":"";
   if($("emptyEditor"))$("emptyEditor").hidden=!!patch;
 }
@@ -1207,7 +1210,7 @@ async function reread(){                        // explicit: await the dump and 
     // action it exists for. Replay unconditionally here: a re-read is always an
     // explicit reload of pedal state, and it is far too infrequent to need a gate.
     lastMaterializedProg = curProg;
-    replayParams([0,1,2], `on re-read of patch ${curProg+1}`);
+    replayParams([0,1,2], `on re-read of patch ${progLabel()}`);
     banner("Re-read \u201c"+patch.name+"\u201d from the pedal \u2014 PE now matches the hardware."); }
   else if(lastBadDump) banner("The pedal sent its patch ("+lastBadDump+" bytes), but this editor reads only the MS-70CDR's 146-byte patches, so it can't show it yet. Click Copy diag (in Diagnostics) and post it in an issue: that dump is what's needed to map this pedal.");
   else log("re-read: NO dump. MIDI msgs received since connect = "+rxCount
@@ -1301,7 +1304,7 @@ function handleSysex(m){
     // freeze risk. Slots 1-3 only -- 0x31 is ignored on 4-6.
     if (curProg !== lastMaterializedProg) {
       lastMaterializedProg = curProg;
-      replayParams([0, 1, 2], `on loading patch ${curProg + 1}`);
+      replayParams([0, 1, 2], `on loading patch ${progLabel()}`);
     }
   }else if(m[1]===0x52 && m[3]===DEVID && m[4]===0x31 && m.length>=9){
     // The pedal REPORTS its own knob moves with the very same 0x31 form PE sends
@@ -1756,6 +1759,8 @@ async function readAll(){
   log("reading bank — the pedal will cycle through all 50 patches OUT LOUD (mute your amp). ~8s…","warn");
   busy=true; busySince=performance.now();
   const cur=curProg;
+  // Not known which patch it was on: keep the buffer, to find it among the fifty afterwards.
+  const buffer=cur==null?await readCurrent(80,1600):null;
   const miss=[];
   badBank=[]; badLogged.clear();
   const t0=performance.now();
@@ -1790,7 +1795,9 @@ async function readAll(){
       if(d){ libraryRaw[i]=d; library[i]=decodePatch(d); noteSeenIds(d); renderLibrary(); }
     }
   }
-  send([0xc0,cur]); await sleep(40);
+  const back=cur!=null?cur:buffer?libraryRaw.findIndex(d=>d&&d.every((b,k)=>b===buffer[k])):-1;
+  if(back>=0){ send([0xc0,back]); curProg=back; await sleep(40); }
+  else { send([0xc0,49]); curProg=49; await sleep(40); log("couldn't tell which patch the pedal was on (its patch matches none of the 50, so it had changes not stored): it now plays patch 50","warn"); }
   busy=false;
   await reread();
   renderLibrary();
@@ -1847,7 +1854,8 @@ async function restoreBank(file){
   log(`bank restored: ${Math.min(patches.length,50)} patches`);
 }
 async function refreshCurrent(){
-  send([0xc0,curProg]); await sleep(60); await reread();
+  if(curProg!=null){ send([0xc0,curProg]); await sleep(60); }
+  await reread();
 }
 async function libSwap(i,j){
   if(j<0||j>49||!library[i]||!library[j])return;
@@ -2794,7 +2802,7 @@ function diagText(){
     "when   : "+new Date().toISOString(),
     "conn   : "+(!!midiOut)+"   IN="+(midiIn&&midiIn.name)+"  OUT="+(midiOut&&midiOut.name),
     "port   : IN "+(midiIn?midiIn.state+"/"+midiIn.connection:"-")+"   OUT "+(midiOut?midiOut.state+"/"+midiOut.connection:"-"),
-    "flags  : dev=0x"+DEVID.toString(16)+(READ_ONLY?" read-only":"")+(WRITE_TRIAL?" sibling-writes":"")+" busy="+busy+" syncing="+syncing+" editMode="+editModeActive+" rxCount="+rxCount+" curProg="+(curProg+1),
+    "flags  : dev=0x"+DEVID.toString(16)+(READ_ONLY?" read-only":"")+(WRITE_TRIAL?" sibling-writes":"")+" busy="+busy+" syncing="+syncing+" editMode="+editModeActive+" rxCount="+rxCount+" curProg="+progLabel(),
     "display: patch.curfx="+(patch?patch.curfx:"-")+"  maxfx="+(patch?patch.maxfx:"-")+"  lastEditedSlot="+(lastEditedSlot===null?"-":lastEditedSlot+1),
     "patch  : "+p,
     // Per-slot write-only flags. These are the bits a slot swap used to leave
@@ -2848,6 +2856,14 @@ async function copyDiag(){
 $("storebtn").onclick=midiAction(async()=>{
   if(!midiOut){banner("Connect MIDI first.");return;}
   if(!patch){banner("No patch loaded.");return;}
+  // Until the editor knows which patch the pedal is on, ask: guessing patch 1 could overwrite it.
+  if(curProg==null){
+    const answer=prompt("The pedal hasn't said which patch this is (a patch chosen on the pedal doesn't tell the editor). Store "+JSON.stringify(patch.name)+" into which patch number, 1 to 50?\n\nOr cancel, and click the patch in the list on the left first.","");
+    if(answer==null)return;
+    const k=Number(answer.trim());
+    if(!Number.isInteger(k)||k<1||k>50){banner("Nothing stored: "+JSON.stringify(answer)+" isn't a patch number from 1 to 50.");return;}
+    curProg=k-1;
+  }
   const n=curProg+1;
   if(!confirm("Save "+JSON.stringify(patch.name)+" to pedal slot "+n+"?\n\nThis replaces the stored patch. Your changes will survive patch changes and power cycling.")) return;
   await waitIdle(3000);
@@ -3086,7 +3102,7 @@ async function applyToPedal(){
 async function repairPatch(){
   if(!midiOut){banner("Connect MIDI first.");return;}
   const nm=(patch&&patch.name)?patch.name:"-";
-  if(!confirm("Repair patch "+(curProg+1)+"?\n\nClears ALL SIX slots to empty and restores maxfx to 6 so every slot is usable again. The name \""+nm+"\" is kept.\n\nThe pedal may automatically save this cleared patch when AUTO SAVE is enabled.")) return;
+  if(!confirm("Repair "+(curProg==null?"this patch":"patch "+(curProg+1))+"?\n\nClears ALL SIX slots to empty and restores maxfx to 6 so every slot is usable again. The name \""+nm+"\" is kept.\n\nThe pedal may automatically save this cleared patch when AUTO SAVE is enabled.")) return;
   await waitIdle(3000);
   busy=true; busySince=performance.now();
   const p={name:nm,fx:Array.from({length:6},()=>Array(11).fill(0)),maxfx:6,curfx:0,dsp:0};
@@ -3099,7 +3115,7 @@ async function repairPatch(){
   else { patch=p; }
   rawPatch=d.slice();
   dirty.clear(); lastEditedSlot=null; busy=false; render();
-  log("repaired patch "+(curProg+1)+" — all slots cleared, maxfx restored to 6 (buffer only; Store to keep)","warn");
+  log("repaired patch "+progLabel()+" — all slots cleared, maxfx restored to 6 (buffer only; Store to keep)","warn");
   banner("Patch cleared and all six slots restored. The pedal may auto-save this change.");
 }
 $("repair").onclick=midiAction(repairPatch);
