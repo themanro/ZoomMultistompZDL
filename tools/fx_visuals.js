@@ -1120,7 +1120,14 @@
       const decay = q(R.decay, 0.55), tone = q(/^tone$/i, 0.55), low = q(/^low$/i, 0.15), shim = q(/^shimmer$/i, 0);
       const sub = q(/^sub$/i, 0), fifth = q(/^fifth$/i, 0), det = q(/^detune$/i, 0.5), width = q(/^width$/i, 0.6), mix = q(R.mix, 0.4);
       const frz = q.raw(R.decay, 55) >= 100;
-      if (!s.init) { s.init = 1; s.E = new Float32Array(NB); s.N = new Float32Array(NB); s.next = 0; s.r = rng(v.e.id || 424); }
+      if (!s.init) {
+        s.init = 1; s.E = new Float32Array(NB); s.N = new Float32Array(NB); s.next = 0; s.r = rng(v.e.id || 424);
+        // a resting glow: a chord's harmonics, softly, so the scene shows even before a note or when it holds still
+        s.rest = new Float32Array(NB);
+        for (let h = 1; h <= 8; h++) { const b = Math.round(10 + Math.log2(h) * OCT);
+          for (let d = -3; d <= 3; d++) if (b + d >= 0 && b + d < NB) s.rest[b + d] = Math.max(s.rest[b + d], 0.55 / Math.sqrt(h) * (1 - Math.abs(d) / 4)); }
+        s.E.set(s.rest);
+      }
       const E = s.E, N = s.N;
       if (v.live && !frz && t >= s.next) {             // a note: its fundamental and harmonics light up
         const f0 = 6 + s.r() * 16;
@@ -1158,7 +1165,8 @@
       };
       for (let b = 0; b < NB; b++) {                   // neighbours blended: one glowing band, not streaks
         if (b < cut) continue;
-        const e = 0.25 * (E[b - 1] || 0) + 0.5 * E[b] + 0.25 * (E[b + 1] || 0), l = Math.sqrt(Math.min(1, e * 1.4));
+        const e = Math.max(0.25 * (E[b - 1] || 0) + 0.5 * E[b] + 0.25 * (E[b + 1] || 0), s.rest[b] * (v.live ? 0.35 : 1));
+        const l = Math.sqrt(Math.min(1, e * 1.4));
         if (width > 0.02) curtain(b, l * 0.85, 3 + 4 * width, amb * width * 0.5);
         curtain(b, l, 0, amb);
       }

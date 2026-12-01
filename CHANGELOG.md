@@ -14,11 +14,27 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   light. Not yet tried on the pedal.
 
 ### Editor
+- **Knobs show what the pedal shows (#13):** many of Zoom's effects show a knob
+  one (or 10, 12, 100 ...) above the value they store: ZNR's THRSH 15 shows 16.
+  The knobs now show the same for 82 stock effects; the stored and sent values
+  don't change. The offsets are g200kg's (zoom-ms-utility, MIT),
+  [build/display_offsets.json](build/display_offsets.json).
+- **G1on: effects in slots 2-5 (#13).** A G1on patch keeps how many slots the
+  pedal shows; an effect past it was written but never shown or heard. Writing
+  an effect to a later slot now raises it, as ToneLib does.
+- **Connect** asks the pedal who it is again if the first request goes
+  unanswered, tries the effects read twice, and says to power-cycle the pedal
+  when nothing at all comes back.
+- **Aurora's editor animation** shows in its slot (the editor's scripts are no
+  longer cached), with a faint resting glow when the reverb is quiet.
 - **Modulation:** two LFOs and a Random, above the routing, each with an output
   jack, shape, Rate, Depth and a live scope. Hold a jack and drag the cable onto
   any knob's jack; pull a cable out to move it, drop it on nothing to remove it.
-  The editor moves the patched knobs live around where they are set (at most 6
-  knob moves a tick, only on a change), so it runs while the editor is connected;
+  The editor moves the patched knobs live around where they are set (at most 25
+  knob moves a second for all cables, only on a change, none to a slot that is
+  off, and none for half a second after any other write: at ~120 a second the
+  pedal's on/off lagged and its USB MIDI later stopped answering until a
+  replug), so it runs while the editor is connected;
   Store keeps the knobs where you set them. The modulation is saved with each
   patch in this browser (known by its name and effects) and comes back with it.
 - **Presets:** each slot can save its effect's knobs under a name, load them in

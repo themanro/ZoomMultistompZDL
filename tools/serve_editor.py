@@ -27,6 +27,12 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
 
+    def end_headers(self):
+        # Check for a newer file on every request (a 304 when unchanged): a browser otherwise keeps
+        # its copy of fx_visuals.js and the other scripts for days, and new effects' scenes don't show.
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def log_message(self, *a):  # keep the console quiet except for builds
         pass
 

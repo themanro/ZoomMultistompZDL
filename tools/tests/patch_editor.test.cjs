@@ -621,6 +621,13 @@ test('G1on writes (issue #13): the encoder gives back the reporter’s own dumps
  p=c.g1Decode(c.G1_EMPTY);p.name='Test';p.fx[1]=c.g1Decode(tone).fx[1].slice();
  const mine=c.g1Unpack(c.g1Encode(p,c.G1_EMPTY)),theirs=c.g1Unpack(tone);
  assert.deepEqual(mine.slice(0,90),theirs.slice(0,90));assert.deepEqual(mine.slice(101,112),theirs.slice(101,112));
+ // ToneLib raised the slot count (byte 90 bits 5-7) to 2 for its slot 2, as the encoder now does.
+ assert.equal(mine[90],theirs[90]);assert.equal(c.g1Decode(tone).maxfx,2);
+ // The reporter's "Test 2": effects in slots 2 and 3 the pedal never showed, its count left at 1.
+ const t2=hex('f0 52 00 63 28 48 21 00 00 42 03 08 00 00 5b 00 00 00 00 00 00 00 00 00 00 00 41 01 00 13 0c 14 68 00 3c 60 00 00 0c 00 00 00 00 00 00 21 00 41 00 00 06 0a 10 00 01 64 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 20 00 64 00 00 00 00 00 00 00 00 00 00 54 65 73 74 00 20 32 20 20 20 20 00 f7');
+ assert.equal(c.g1Decode(t2).maxfx,1);assert.equal(c.g1Decode(c.g1Encode(c.g1Decode(t2),t2)).maxfx,3);
+ // Never lowered: clearing slot 3 keeps the count.
+ p=c.g1Decode(c.g1Encode(c.g1Decode(t2),t2));p.fx[2]=Array(11).fill(0);assert.equal(c.g1Decode(c.g1Encode(p,c.g1Encode(c.g1Decode(t2),t2))).maxfx,3);
  // A swap moves both blocks whole.
  const sw=c.g1Decode(c.g1SwapBlocks(vib,0,1));assert.equal(sw.fx[0][1],c.g1Decode(vib).fx[1][1]);assert.equal(sw.fx[1][1],c.g1Decode(vib).fx[0][1]);
 });

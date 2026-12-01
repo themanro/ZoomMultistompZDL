@@ -402,6 +402,15 @@ def main() -> None:
             print(f"*** effect-ID COLLISION: custom {e['name']} {e['gid']}/{e['fxid']} == stock "
                   f"{stock_fx[(e['gid'], e['fxid'])]} — PICK A DIFFERENT fxid, this breaks on hardware ***")
 
+    # What the pedal adds to a stock knob's stored value on its screen (ZNR's THRSH 15 shows 16, issue #13):
+    # the editor shows the same. From g200kg/zoom-ms-utility (MIT), build/display_offsets.json.
+    offsets = json.loads((ROOT / "build" / "display_offsets.json").read_text())["offsets"]
+    by_id = {int(k.rsplit("|", 1)[1]): v for k, v in offsets.items()}
+    for e in db["stock"]:
+        for k, d in enumerate(by_id.get(e["id"], [])):
+            if d and k < len(e["params"]):
+                e["params"][k]["disp"] = d
+
     db_json = json.dumps(db, indent=1)
 
     out = ROOT / "tools" / "effects_db.json"

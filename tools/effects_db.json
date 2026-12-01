@@ -4445,12 +4445,14 @@
     {
      "name": "THRSH",
      "max": 60,
-     "default": 38
+     "default": 38,
+     "disp": -60
     },
     {
      "name": "Ratio",
      "max": 90,
-     "default": 30
+     "default": 30,
+     "disp": 1
     },
     {
      "name": "Gain",
@@ -4486,12 +4488,14 @@
     {
      "name": "Mode",
      "max": 8,
-     "default": 3
+     "default": 3,
+     "disp": 1
     },
     {
      "name": "Scale",
      "max": 1,
-     "default": 0
+     "default": 0,
+     "disp": 1
     },
     {
      "name": "Synth",
@@ -4522,7 +4526,8 @@
     {
      "name": "Sense",
      "max": 9,
-     "default": 7
+     "default": 7,
+     "disp": 1
     },
     {
      "name": "Peak",
@@ -4685,12 +4690,14 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 10
+     "default": 10,
+     "disp": -10
     },
     {
      "name": "L-Mid",
      "max": 20,
-     "default": 8
+     "default": 8,
+     "disp": -10
     },
     {
      "name": "LM_F",
@@ -4752,17 +4759,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 15
+     "default": 15,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 15
+     "default": 15,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 17
+     "default": 17,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -4808,17 +4818,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 14
+     "default": 14,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 17
+     "default": 17,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -4864,7 +4877,8 @@
     {
      "name": "Size",
      "max": 99,
-     "default": 19
+     "default": 19,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -5089,7 +5103,8 @@
     {
      "name": "Decay",
      "max": 29,
-     "default": 14
+     "default": 14,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -5104,7 +5119,8 @@
     {
      "name": "PreD",
      "max": 99,
-     "default": 89
+     "default": 89,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -5135,7 +5151,8 @@
     {
      "name": "Width",
      "max": 100,
-     "default": 100
+     "default": 100,
+     "disp": -50
     },
     {
      "name": "Level",
@@ -5248,17 +5265,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 15
+     "default": 15,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 16
+     "default": 16,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 10
+     "default": 10,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -5340,12 +5360,14 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 10
+     "default": 10,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 8
+     "default": 8,
+     "disp": -10
     },
     {
      "name": "Level",
@@ -5371,7 +5393,8 @@
     {
      "name": "Rate",
      "max": 49,
-     "default": 22
+     "default": 22,
+     "disp": 1
     },
     {
      "name": "Mix",
@@ -5407,7 +5430,8 @@
     {
      "name": "Range",
      "max": 9,
-     "default": 4
+     "default": 4,
+     "disp": 1
     },
     {
      "name": "Reso",
@@ -5443,7 +5467,8 @@
     {
      "name": "Cent",
      "max": 50,
-     "default": 35
+     "default": 35,
+     "disp": -50
     },
     {
      "name": "PreD",
@@ -5551,7 +5576,8 @@
     {
      "name": "Rate",
      "max": 49,
-     "default": 22
+     "default": 22,
+     "disp": 1
     },
     {
      "name": "Mix",
@@ -5582,37 +5608,44 @@
     {
      "name": "50Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "120Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "400Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "500Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "800Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "4.5kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "10kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "Level",
@@ -5962,7 +5995,8 @@
     {
      "name": "Reso",
      "max": 20,
-     "default": 15
+     "default": 15,
+     "disp": -10
     },
     {
      "name": "PreD",
@@ -6173,12 +6207,14 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 16
+     "default": 16,
+     "disp": -10
     },
     {
      "name": "Blend",
@@ -6389,7 +6425,8 @@
     {
      "name": "Mid",
      "max": 20,
-     "default": 14
+     "default": 14,
+     "disp": -10
     },
     {
      "name": "Freq",
@@ -6456,17 +6493,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 11
+     "default": 11,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 11
+     "default": 11,
+     "disp": -10
     },
     {
      "name": "Prese",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Gain",
@@ -6486,7 +6526,8 @@
     {
      "name": "Mid",
      "max": 20,
-     "default": 17
+     "default": 17,
+     "disp": -10
     }
    ],
    "cost": 45.64,
@@ -6742,7 +6783,8 @@
     {
      "name": "Bit",
      "max": 12,
-     "default": 5
+     "default": 5,
+     "disp": 4
     },
     {
      "name": "SMPL",
@@ -6932,7 +6974,8 @@
     {
      "name": "DELAY",
      "max": 562,
-     "default": 387
+     "default": 387,
+     "disp": 19
     },
     {
      "name": "REGEN",
@@ -7101,7 +7144,8 @@
     {
      "name": "Rate",
      "max": 49,
-     "default": 24
+     "default": 24,
+     "disp": 1
     },
     {
      "name": "Mix",
@@ -7199,12 +7243,14 @@
     {
      "name": "Freq",
      "max": 49,
-     "default": 24
+     "default": 24,
+     "disp": 1
     },
     {
      "name": "Reso",
      "max": 20,
-     "default": 15
+     "default": 15,
+     "disp": -10
     },
     {
      "name": "Mix",
@@ -7338,7 +7384,8 @@
     {
      "name": "Range",
      "max": 9,
-     "default": 6
+     "default": 6,
+     "disp": 1
     },
     {
      "name": "Reso",
@@ -7456,17 +7503,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 12
+     "default": 12,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 12
+     "default": 12,
+     "disp": -10
     },
     {
      "name": "Gain",
@@ -7512,7 +7562,8 @@
     {
      "name": "Color",
      "max": 9,
-     "default": 7
+     "default": 7,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -7522,7 +7573,8 @@
     {
      "name": "Tone",
      "max": 49,
-     "default": 36
+     "default": 36,
+     "disp": 1
     }
    ],
    "cost": 23.15,
@@ -7640,7 +7692,8 @@
     {
      "name": "Cent",
      "max": 50,
-     "default": 35
+     "default": 35,
+     "disp": -25
     },
     {
      "name": "PreD",
@@ -7738,7 +7791,8 @@
     {
      "name": "THRSH",
      "max": 24,
-     "default": 9
+     "default": 9,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -8010,12 +8064,14 @@
     {
      "name": "RateA",
      "max": 77,
-     "default": 46
+     "default": 46,
+     "disp": 1
     },
     {
      "name": "RateB",
      "max": 51,
-     "default": 5
+     "default": 5,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -8204,7 +8260,8 @@
     {
      "name": "Sense",
      "max": 200,
-     "default": 172
+     "default": 172,
+     "disp": -100
     },
     {
      "name": "Mix",
@@ -8286,12 +8343,14 @@
     {
      "name": "Decay",
      "max": 29,
-     "default": 14
+     "default": 14,
+     "disp": 1
     },
     {
      "name": "Shape",
      "max": 20,
-     "default": 20
+     "default": 20,
+     "disp": -10
     },
     {
      "name": "Mix",
@@ -8373,7 +8432,8 @@
     {
      "name": "Rate",
      "max": 49,
-     "default": 29
+     "default": 29,
+     "disp": 1
     },
     {
      "name": "Mix",
@@ -8456,7 +8516,8 @@
     {
      "name": "Rate",
      "max": 77,
-     "default": 5
+     "default": 5,
+     "disp": 1
     },
     {
      "name": "Wave",
@@ -8665,7 +8726,8 @@
     {
      "name": "Reso",
      "max": 20,
-     "default": 18
+     "default": 18,
+     "disp": -10
     },
     {
      "name": "PreD",
@@ -8696,17 +8758,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 12
+     "default": 12,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 18
+     "default": 18,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 5
+     "default": 5,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -8834,17 +8899,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 18
+     "default": 18,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 14
+     "default": 14,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 12
+     "default": 12,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -8952,32 +9020,38 @@
     {
      "name": "160Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "400Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "800Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "3.2kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "6.4kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "12kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "Level",
@@ -9045,7 +9119,8 @@
     {
      "name": "Decay",
      "max": 29,
-     "default": 9
+     "default": 9,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -9060,7 +9135,8 @@
     {
      "name": "PreD",
      "max": 99,
-     "default": 48
+     "default": 48,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -9086,7 +9162,8 @@
     {
      "name": "PreD",
      "max": 199,
-     "default": 80
+     "default": 80,
+     "disp": 1
     },
     {
      "name": "Decay",
@@ -9142,7 +9219,8 @@
     {
      "name": "PreD",
      "max": 199,
-     "default": 53
+     "default": 53,
+     "disp": 1
     },
     {
      "name": "HPF",
@@ -9173,17 +9251,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 15
+     "default": 15,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 14
+     "default": 14,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -9312,17 +9393,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 12
+     "default": 12,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 14
+     "default": 14,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 11
+     "default": 11,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -9521,7 +9605,8 @@
     {
      "name": "REL",
      "max": 9,
-     "default": 2
+     "default": 2,
+     "disp": 1
     }
    ],
    "cost": 24.31,
@@ -9660,7 +9745,8 @@
     {
      "name": "Ratio",
      "max": 9,
-     "default": 3
+     "default": 3,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -9670,7 +9756,8 @@
     {
      "name": "ATTCK",
      "max": 9,
-     "default": 0
+     "default": 0,
+     "disp": 1
     }
    ],
    "cost": 20.51,
@@ -9767,12 +9854,14 @@
     {
      "name": "Low",
      "max": 200,
-     "default": 97
+     "default": 97,
+     "disp": -100
     },
     {
      "name": "High",
      "max": 200,
-     "default": 101
+     "default": 101,
+     "disp": -100
     },
     {
      "name": "Level",
@@ -9793,17 +9882,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 16
+     "default": 16,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -9946,7 +10038,8 @@
     {
      "name": "PreD",
      "max": 19,
-     "default": 10
+     "default": 10,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -10064,7 +10157,8 @@
     {
      "name": "Decay",
      "max": 29,
-     "default": 19
+     "default": 19,
+     "disp": 1
     },
     {
      "name": "Mix",
@@ -10074,7 +10168,8 @@
     {
      "name": "Rate",
      "max": 49,
-     "default": 19
+     "default": 19,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -10084,7 +10179,8 @@
     {
      "name": "PreD",
      "max": 99,
-     "default": 29
+     "default": 29,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -10146,7 +10242,8 @@
     {
      "name": "Shift",
      "max": 25,
-     "default": 0
+     "default": 0,
+     "disp": -12
     },
     {
      "name": "Tone",
@@ -10161,7 +10258,8 @@
     {
      "name": "Fine",
      "max": 50,
-     "default": 25
+     "default": 25,
+     "disp": -25
     },
     {
      "name": "Level",
@@ -10223,17 +10321,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 18
+     "default": 18,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -10488,7 +10589,8 @@
     {
      "name": "THRSH",
      "max": 24,
-     "default": 9
+     "default": 9,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -10926,7 +11028,8 @@
     {
      "name": "Rate",
      "max": 77,
-     "default": 11
+     "default": 11,
+     "disp": 1
     },
     {
      "name": "Color",
@@ -10952,7 +11055,8 @@
     {
      "name": "Time",
      "max": 1999,
-     "default": 89
+     "default": 89,
+     "disp": 1
     },
     {
      "name": "Pitch",
@@ -11034,7 +11138,8 @@
     {
      "name": "PreD",
      "max": 199,
-     "default": 8
+     "default": 8,
+     "disp": 1
     },
     {
      "name": "Decay",
@@ -11090,7 +11195,8 @@
     {
      "name": "Ratio",
      "max": 9,
-     "default": 5
+     "default": 5,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -11100,7 +11206,8 @@
     {
      "name": "ATTCK",
      "max": 9,
-     "default": 6
+     "default": 6,
+     "disp": 1
     }
    ],
    "cost": 21.5,
@@ -11275,7 +11382,8 @@
     {
      "name": "Freq",
      "max": 49,
-     "default": 27
+     "default": 27,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -11306,7 +11414,8 @@
     {
      "name": "Speed",
      "max": 77,
-     "default": 34
+     "default": 34,
+     "disp": 1
     },
     {
      "name": "Range",
@@ -11386,7 +11495,8 @@
     {
      "name": "Decay",
      "max": 29,
-     "default": 9
+     "default": 9,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -11401,7 +11511,8 @@
     {
      "name": "PreD",
      "max": 99,
-     "default": 4
+     "default": 4,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -11458,17 +11569,20 @@
     {
      "name": "Step",
      "max": 6,
-     "default": 6
+     "default": 6,
+     "disp": 2
     },
     {
      "name": "PTTRN",
      "max": 7,
-     "default": 6
+     "default": 6,
+     "disp": 1
     },
     {
      "name": "Speed",
      "max": 77,
-     "default": 25
+     "default": 25,
+     "disp": 1
     },
     {
      "name": "Shape",
@@ -11499,7 +11613,8 @@
     {
      "name": "PreD",
      "max": 99,
-     "default": 39
+     "default": 39,
+     "disp": 1
     },
     {
      "name": "DECAY",
@@ -11555,12 +11670,14 @@
     {
      "name": "LoPit",
      "max": 50,
-     "default": 31
+     "default": 31,
+     "disp": -25
     },
     {
      "name": "HiPit",
      "max": 50,
-     "default": 33
+     "default": 33,
+     "disp": -25
     },
     {
      "name": "PreD",
@@ -11693,12 +11810,14 @@
     {
      "name": "PTTRN",
      "max": 19,
-     "default": 0
+     "default": 0,
+     "disp": 1
     },
     {
      "name": "Speed",
      "max": 77,
-     "default": 24
+     "default": 24,
+     "disp": 1
     },
     {
      "name": "Bal",
@@ -11729,7 +11848,8 @@
     {
      "name": "Time",
      "max": 49,
-     "default": 20
+     "default": 20,
+     "disp": 1
     },
     {
      "name": "Curve",
@@ -11755,7 +11875,8 @@
     {
      "name": "Time",
      "max": 49,
-     "default": 20
+     "default": 20,
+     "disp": 1
     },
     {
      "name": "Curve",
@@ -11878,17 +11999,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 13
+     "default": 13,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 17
+     "default": 17,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 9
+     "default": 9,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -11934,7 +12058,8 @@
     {
      "name": "Decay",
      "max": 200,
-     "default": 50
+     "default": 50,
+     "disp": -100
     },
     {
      "name": "PDLY",
@@ -11974,7 +12099,8 @@
     {
      "name": "High",
      "max": 200,
-     "default": 82
+     "default": 82,
+     "disp": -100
     }
    ],
    "cost": 100.0,
@@ -12021,7 +12147,8 @@
     {
      "name": "Decay",
      "max": 29,
-     "default": 19
+     "default": 19,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -12036,7 +12163,8 @@
     {
      "name": "PreD",
      "max": 99,
-     "default": 0
+     "default": 0,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -12119,37 +12247,44 @@
     {
      "name": "50Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "120Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "400Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "500Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "800Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "4.5kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "10kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "Level ",
@@ -12170,32 +12305,38 @@
     {
      "name": "160Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "400Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "800Hz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "3.2kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "6.4kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "12kHz",
      "max": 24,
-     "default": 12
+     "default": 12,
+     "disp": -12
     },
     {
      "name": "Level ",
@@ -12221,7 +12362,8 @@
     {
      "name": "Sound",
      "max": 3,
-     "default": 0
+     "default": 0,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -12298,7 +12440,8 @@
     {
      "name": "Rate",
      "max": 49,
-     "default": 29
+     "default": 29,
+     "disp": 1
     },
     {
      "name": "Mix",
@@ -12395,7 +12538,8 @@
     {
      "name": "Time",
      "max": 599,
-     "default": 359
+     "default": 359,
+     "disp": 1
     },
     {
      "name": "Sync",
@@ -12452,17 +12596,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 15
+     "default": 15,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 17
+     "default": 17,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 17
+     "default": 17,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -12544,17 +12691,20 @@
     {
      "name": "Bass",
      "max": 20,
-     "default": 12
+     "default": 12,
+     "disp": -10
     },
     {
      "name": "Mid",
      "max": 20,
-     "default": 14
+     "default": 14,
+     "disp": -10
     },
     {
      "name": "Trebl",
      "max": 20,
-     "default": 12
+     "default": 12,
+     "disp": -10
     },
     {
      "name": "Mid_F",
@@ -12774,7 +12924,8 @@
     {
      "name": "TIME",
      "max": 990,
-     "default": 350
+     "default": 350,
+     "disp": 10
     },
     {
      "name": "RecLv",
@@ -12846,7 +12997,8 @@
     {
      "name": "Decay",
      "max": 29,
-     "default": 19
+     "default": 19,
+     "disp": 1
     },
     {
      "name": "Tone",
@@ -12861,7 +13013,8 @@
     {
      "name": "PreD",
      "max": 99,
-     "default": 9
+     "default": 9,
+     "disp": 1
     },
     {
      "name": "Level",
@@ -13086,12 +13239,14 @@
     {
      "name": "Time",
      "max": 990,
-     "default": 40
+     "default": 40,
+     "disp": 10
     },
     {
      "name": "Duty",
      "max": 75,
-     "default": 75
+     "default": 75,
+     "disp": 25
     },
     {
      "name": "Mix",
@@ -13388,7 +13543,8 @@
     {
      "name": "Reso",
      "max": 20,
-     "default": 18
+     "default": 18,
+     "disp": -10
     },
     {
      "name": "PreD",
@@ -13424,7 +13580,8 @@
     {
      "name": "Rate",
      "max": 49,
-     "default": 24
+     "default": 24,
+     "disp": 1
     },
     {
      "name": "Mix",
@@ -13588,7 +13745,8 @@
     {
      "name": "Speed",
      "max": 77,
-     "default": 24
+     "default": 24,
+     "disp": 1
     },
     {
      "name": "Reso",
@@ -13929,7 +14087,8 @@
     {
      "name": "THRSH",
      "max": 24,
-     "default": 9
+     "default": 9,
+     "disp": 1
     },
     {
      "name": "DETCT",

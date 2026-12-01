@@ -380,6 +380,7 @@
   try{ const r=await fetch("patch_editor.html",{cache:"no-store"}); if(!r.ok)throw new Error(r.status); html=await r.text(); }
   catch(e){ fail("Could not load patch_editor.html ("+e.message+"). Serve the repo over http://localhost and open /tools/editor.html."); return; }
   const doc=new DOMParser().parseFromString(html,"text/html");
+  const loadStamp=Date.now().toString(36);
   const scripts=[...doc.body.querySelectorAll("script")];
   const main=scripts.filter(s=>!s.src).pop();
   for(const s of scripts)s.remove();
@@ -387,7 +388,10 @@
   pe.append(...[...doc.body.childNodes].map(n=>document.importNode(n,true)));
   // cover_art.js first (the editor's script uses it), then the editor's script.
   for(const s of scripts.filter(s=>s.getAttribute("src"))){
-    await new Promise((res,rej)=>{const el=document.createElement("script");el.src=s.getAttribute("src");el.onload=res;el.onerror=()=>rej(new Error(el.src));document.head.appendChild(el);});
+    // Fresh on every load, as patch_editor.html is (no-store above): scripts added this way skip a hard reload,
+    // so a cached fx_visuals.js stayed in use for days, without the scenes added since (Aurora's showed the generic one).
+    const src=s.getAttribute("src"), fresh=src+(src.includes("?")?"&":"?")+"v="+loadStamp;
+    await new Promise((res,rej)=>{const el=document.createElement("script");el.src=fresh;el.onload=res;el.onerror=()=>rej(new Error(el.src));document.head.appendChild(el);});
   }
   window.MW_SHELL=true;   // this page shows the pedal's model itself (top left)
   const el=document.createElement("script");el.textContent=main.textContent;document.body.appendChild(el);
