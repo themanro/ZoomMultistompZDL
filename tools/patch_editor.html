@@ -292,6 +292,43 @@
   .connect-dialog .hint{margin:12px 0 0;font-size:12px}
   @keyframes ld-blink{50%{opacity:.2}}
   @media (prefers-reduced-motion:reduce){.connect-dialog li[data-state=active]::before{animation:none}}
+  .mod{--mod-line:var(--ink-soft);--mod-muted:var(--ink-soft);--mod-hole:var(--ink);--mod-face:var(--paper);--mod-card:var(--paper);
+    --mod-screen:var(--screen-bg);--mod-accent:var(--good);--mod-mono:ui-monospace,monospace;
+    margin-top:14px;background:var(--panel);border:var(--b) solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px}
+  .knobs{--mod-line:var(--ink-soft);--mod-hole:var(--ink);--mod-face:var(--paper);--mod-accent:var(--good)}
+  .knob{position:relative}
+  .preset-bar{display:flex;gap:6px;align-items:center;margin:6px 0 2px}
+  .preset-bar select{flex:1;min-width:0}
+  .preset-bar button{min-height:0;padding:3px 9px;font-size:12px}
+  .mod-jack{position:absolute;top:0;right:2px;width:12px;height:12px;min-height:0;padding:0;border-radius:50%;cursor:grab;
+    border:1.5px solid var(--mod-line);background:radial-gradient(circle,var(--mod-hole) 0 2px,var(--mod-face) 2.5px);box-shadow:none}
+  .mod-jack:hover,.mod-jack.target{border-color:var(--mod-accent);transform:scale(1.25)}
+  .mod-jack.on{border-color:rgb(var(--src));background:radial-gradient(circle,rgb(var(--src)) 0 3px,var(--mod-face) 3.5px)}
+  .mod-jack.dead{opacity:.35;cursor:not-allowed}
+  .mod-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap}
+  .mod-head h2{margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mod-muted)}
+  .mod-head .hint{margin:0;max-width:80ch;font-size:12px}
+  .mod-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  .mod-src{border:1px solid var(--mod-line);border-radius:10px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;
+    background:radial-gradient(at 60% 100%,rgb(var(--src) / .10),transparent 75%),var(--mod-card)}
+  .mod-src-top{display:flex;align-items:center;justify-content:space-between}
+  .mod-name{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:rgb(var(--src))}
+  .mod-out{width:22px;height:22px;min-height:0;padding:0;border-radius:50%;cursor:grab;border:2px solid rgb(var(--src));
+    background:radial-gradient(circle,var(--mod-hole) 0 4px,var(--mod-face) 4.5px);box-shadow:0 0 0 3px rgb(var(--src) / .15)}
+  .mod-out:hover{box-shadow:0 0 0 5px rgb(var(--src) / .25)}
+  .mod-scope{width:100%;height:44px;border-radius:6px;background:var(--mod-screen)}
+  .mod-shapes{display:flex;gap:4px;flex-wrap:wrap}
+  .mod-shapes button{min-height:0;padding:2px 8px;font-size:11px;border-radius:999px}
+  .mod-shapes button[aria-checked=true]{background:rgb(var(--src) / .2);border-color:rgb(var(--src));color:inherit}
+  .mod-ctl{display:grid;gap:4px}
+  .mod-ctl label{display:grid;grid-template-columns:3.5em minmax(0,1fr) 4em;align-items:center;gap:8px;font-size:12px;color:var(--mod-muted)}
+  .mod-ctl input{width:100%;min-width:0;accent-color:rgb(var(--src))}
+  .mod-ctl output{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mod-mono)}
+  #modCables{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:50;overflow:visible}
+  .mod-cable{fill:none;stroke:rgb(var(--src));stroke-width:3;stroke-linecap:round;opacity:.85;filter:drop-shadow(0 2px 2px rgb(0 0 0 / .35))}
+  .mod-cable.live{opacity:.6;stroke-dasharray:6 5}
+  .mod-cable.dead{opacity:.3;stroke-dasharray:3 5}
+  .mod-plug{fill:rgb(var(--src))}
   .mst-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
   .mst-head h2{margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mst-muted)}
   .mst-setup{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mst-muted)}
@@ -640,6 +677,7 @@
     </div>
   </section>
   <div class="slots" id="slots"></div>
+  <section id="modPanel" class="mod" hidden aria-labelledby="modTitle"></section>
   <section id="mstRouting" class="mst" hidden aria-labelledby="mstTitle"></section>
 </div>
 <div id="log" hidden></div>
@@ -1097,6 +1135,7 @@ function updateActionState(){
   }
   for(const id of ["tunerOn","tunerOff"]){const el=$(id);if(el)el.disabled=active||!writable||DEVID!==0x61;}
   mstSync(active);
+  modSync();
   for(const id of ["restoreBtn","locwriteall"]){const el=$(id);if(el)el.disabled=active||!writable;}
   for(const id of ["pastehex","impsyx","connect"]){const el=$(id);if(el)el.disabled=active;}
   for(const id of ["copyhex","expsyx"]){const el=$(id);if(el)el.disabled=!patch;}
@@ -2757,7 +2796,7 @@ function makeKnob(label, raw, max, onchange, onrelease, choices){
   const ACC=tok("--knob-fg","#0b1a27"), DIMt=tok("--knob-dim","rgba(11,26,39,0.22)"),
         STK=tok("--knob-fg","#0b1a27"), BGc=tok("--knob-bg","#a6d2f0");
   const start=-140, sweep=280, r=S/2-3;
-  let val=max>0?raw/max:0;
+  let val=max>0?raw/max:0, modNorm=null;
   function draw(){
     ctx.clearRect(0,0,S,S); const cx=S/2, cy=S/2;
     for(let i=0;i<21;i++){ const frac=i/20, ang=(start+frac*sweep)*Math.PI/180;
@@ -2768,6 +2807,11 @@ function makeKnob(label, raw, max, onchange, onrelease, choices){
     const pa=(start+val*sweep)*Math.PI/180;
     ctx.save(); ctx.translate(cx,cy); ctx.rotate(pa);
     ctx.fillStyle=ACC; ctx.fillRect(-1.25,-S*0.31,2.5,S*0.30); ctx.restore();
+    if(modNorm!=null){                     // where a modulation cable has the knob right now
+      const ma=(start+modNorm*sweep-90)*Math.PI/180;
+      ctx.beginPath(); ctx.arc(cx+Math.cos(ma)*(r-1),cy+Math.sin(ma)*(r-1),3.2,0,7);
+      ctx.fillStyle=getComputedStyle(wrap).getPropertyValue("--modc").trim()||ACC; ctx.fill();
+    }
   }
   function setNorm(nv){ if(editingBlocked())return; nv=Math.max(0,Math.min(1,nv)); val=nv;
     const rv=Math.round(nv*max);
@@ -2814,7 +2858,78 @@ function makeKnob(label, raw, max, onchange, onrelease, choices){
   };
   wrap._setNorm = setNorm;
   wrap._release = onrelease;
+  wrap._mod = n => { if(n===modNorm) return; modNorm = n==null?null:Math.max(0,Math.min(1,n)); draw(); };
   return wrap;
+}
+/* ---------- presets: an effect's knob positions, saved by name ------------------
+   Kept in this browser per effect (by its name), so one saved in any slot loads in
+   any slot running that effect. "Default" is the effect's own (the DB's defaults).
+   Loading moves each knob as a hand would (its onchange: live where the pedal takes
+   live moves, then Apply for the rest); Store keeps them in the patch. */
+const PRESET_KEY="pe_presets_v1";
+var presetPicked=[];                             // the preset each slot last loaded or saved, by name
+function presetStore(){try{return JSON.parse(localStorage.getItem(PRESET_KEY)||"{}")||{};}catch(e){return {};}}
+function presetWrite(o){
+  try{localStorage.setItem(PRESET_KEY,JSON.stringify(o));return true;}
+  catch(e){banner("This browser didn't keep the preset: its storage is off or full.");return false;}
+}
+function presetList(e){const l=presetStore()[e.name];return Array.isArray(l)?l.filter(p=>p&&typeof p.name==="string"&&Array.isArray(p.values)):[];}
+function presetLoad(s,e,values){
+  if(!patch||typeof editingBlocked==="function"&&editingBlocked())return;
+  e.params.forEach((pd,k)=>{
+    const kn=(KNOBREG[s]||[])[k], v=values[k];
+    if(!kn||typeof v!=="number"||!kn._setNorm)return;
+    kn._setNorm(Math.max(0,Math.min(pd.max||100,v))/(pd.max||100));
+  });
+  if(!liveEditable(s))autoApplyMaybe();
+}
+function presetBar(s,e){
+  const bar=document.createElement("div");bar.className="preset-bar";
+  const pick=document.createElement("select");pick.setAttribute("aria-label",`Slot ${s+1} ${e.name} presets`);
+  const save=document.createElement("button");save.type="button";save.textContent="Save…";
+  save.title=`Save these knob positions as a ${e.name} preset (kept in this browser)`;
+  const del=document.createElement("button");del.type="button";del.textContent="✕";del.setAttribute("aria-label","Delete this preset");
+  const fill=()=>{
+    pick.textContent="";
+    const ph=document.createElement("option");ph.value="";ph.textContent="Presets";ph.disabled=true;pick.appendChild(ph);
+    const d=document.createElement("option");d.value="\u0000default";d.textContent="Default";pick.appendChild(d);
+    for(const p of presetList(e).sort((a,b)=>a.name.localeCompare(b.name))){const o=document.createElement("option");o.value=p.name;o.textContent=p.name;pick.appendChild(o);}
+    const cur=presetPicked[s]&&presetPicked[s].fx===e.id?presetPicked[s].name:"";
+    pick.value=[...pick.options].some(o=>o.value===cur)?cur:"";
+    del.hidden=!pick.value||pick.value==="\u0000default";
+    del.title=pick.value?`Delete the preset “${pick.value}”`:"";
+  };
+  pick.onchange=()=>{
+    const name=pick.value;
+    const values=name==="\u0000default"?e.params.map(p=>p.default??0):(presetList(e).find(p=>p.name===name)||{}).values;
+    if(!values)return;
+    presetPicked[s]={fx:e.id,name};
+    presetLoad(s,e,values);fill();
+  };
+  save.onclick=()=>{
+    if(!patch||!patch.fx[s])return;
+    const was=presetPicked[s]&&presetPicked[s].fx===e.id&&presetPicked[s].name!=="\u0000default"?presetPicked[s].name:"";
+    const raw=prompt(`Name this ${e.name} preset:`,was);
+    if(raw==null)return;
+    const name=raw.replace(/[\u0000-\u001f]/g,"").trim().slice(0,40);
+    if(!name){banner("Nothing saved: a preset needs a name.");return;}
+    const all=presetStore(), list=presetList(e).filter(p=>p.name!==name);
+    list.push({name,values:e.params.map((p,k)=>patch.fx[s][k+2]|0)});
+    all[e.name]=list;
+    if(!presetWrite(all))return;
+    presetPicked[s]={fx:e.id,name};fill();
+    banner(`Saved the ${e.name} preset “${name}”. It loads in any slot running ${e.name}, in this browser.`);
+  };
+  del.onclick=()=>{
+    const name=pick.value;if(!name||name==="\u0000default")return;
+    if(!confirm(`Delete the ${e.name} preset “${name}”?`))return;
+    const all=presetStore();all[e.name]=presetList(e).filter(p=>p.name!==name);
+    if(!all[e.name].length)delete all[e.name];
+    if(!presetWrite(all))return;
+    presetPicked[s]=null;fill();
+  };
+  bar.append(pick,save,del);fill();
+  return bar;
 }
 function updateSlotState(s){
   const el=$("slots").children[s], f=patch&&patch.fx[s];
@@ -2960,6 +3075,7 @@ function render(){
       mf?`Unknown effect (${mf.e.name}'s ID)`:undefined); sel.value=eid;
     sel.onchange=midiAction(()=>setSlotEffect(s,BYID[+sel.value]));
     div.appendChild(sel);
+    if(e&&e.params&&e.params.length&&!mf)div.appendChild(presetBar(s,e));
     const vs=e&&(e.namSlot||e.cabSlot)&&variantSiblings(e);
     if(vs&&vs.list.length>1&&vs.at>=0)div.appendChild(variantBar(s,vs));
     if(eid){
@@ -3867,6 +3983,294 @@ document.addEventListener("keydown",e=>{
   const tap=$("tapTempo");if(!tap||tap.hidden||tap.disabled)return;
   e.preventDefault();mstTap();
 });
+/* ---------- Modulation: sources the editor runs, patched to knobs by cable ----
+   Three sources below the routing (two LFOs and a Random), each with an output
+   jack; every continuous knob in the slots has an input jack. Hold a source's
+   jack and drag the cable onto a knob's jack to patch it; pull a cable out of a
+   knob to move it, drop it on nothing to remove it. One cable per knob.
+   The editor computes the sources ~30 times a second and moves each patched
+   knob live (sendParam: 0x31, slots 1-3 on Zoom's firmware, all six from
+   MIDISTOMP 2.0.4), around the value the knob is set to, which is what Apply
+   and Store keep. It runs only while the editor is open and connected: the
+   pedal stores no modulation. At most MOD_PER_TICK knob moves go out a tick,
+   and only when a value changes, so a slow LFO sends little. */
+const MOD_SHAPES=[["sine","Sine"],["tri","Triangle"],["square","Square"],["saw","Ramp"],["random","Random"]];
+const MOD_DEFAULTS=[
+  {id:"lfo1",label:"LFO 1",shape:"sine",rate:30,depth:40,color:"181 160 255"},
+  {id:"lfo2",label:"LFO 2",shape:"tri",rate:55,depth:30,color:"111 211 193"},
+  {id:"rnd",label:"Random",shape:"random",rate:45,depth:25,color:"240 185 94"},
+];
+const MOD_PER_TICK=6, MOD_TICK_MS=33;
+var MOD=null;
+// Rate knob 0..100 -> 0.02 .. 10 Hz, log.
+const modHz=r=>0.02*Math.pow(500,r/100);
+const modRateText=r=>{const h=modHz(r);return h<1?(1/h).toFixed(h<0.1?0:1)+" s":h.toFixed(h<3?2:1)+" Hz";};
+function modInit(){
+  if(MOD)return;
+  let saved=null;try{saved=JSON.parse(localStorage.getItem("pe_mod_sources")||"null");}catch(e){}
+  MOD={sources:MOD_DEFAULTS.map(d=>({...d,...(saved&&saved[d.id]||{}),phase:0,rnd:[0,0],rndAt:-1})),
+       cables:[],sent:new Map(),queue:0,timer:0,t0:performance.now(),drag:null,raf:0,built:false,key:null};
+}
+// Saved with the patch, in this browser: a patch is known by its name and its six effects (as MIDISTOMP knows
+// one for its own settings), so a copy brings its modulation along. The sources' settings are also kept as
+// the defaults for a patch without any.
+const MOD_PATCHES="pe_mod_patches_v1";
+function modPatchKey(){return patch?patch.name+"|"+patch.fx.map(f=>(f[1]>>>0).toString(36)).join(","):null;}
+function modPatchStore(){try{return JSON.parse(localStorage.getItem(MOD_PATCHES)||"{}")||{};}catch(e){return {};}}
+function modSave(){
+  const o={};for(const s of MOD.sources)o[s.id]={shape:s.shape,rate:s.rate,depth:s.depth};
+  try{localStorage.setItem("pe_mod_sources",JSON.stringify(o));}catch(e){}
+  const key=modPatchKey();if(!key)return;
+  const all=modPatchStore();
+  if(MOD.cables.length)all[key]={sources:o,cables:MOD.cables.map(c=>({src:c.src,slot:c.slot,k:c.k,id:c.id}))};
+  else delete all[key];
+  try{localStorage.setItem(MOD_PATCHES,JSON.stringify(all));}catch(e){banner("This browser didn't keep the modulation: its storage is off or full.");}
+}
+// The modulation saved for this patch, if any: its sources' settings and the cables whose effect is still there.
+function modLoad(key){
+  const saved=key&&modPatchStore()[key];if(!saved||!Array.isArray(saved.cables))return false;
+  for(const s of MOD.sources){const v=saved.sources&&saved.sources[s.id];if(v){s.shape=v.shape;s.rate=v.rate;s.depth=v.depth;}}
+  MOD.cables=saved.cables.filter(c=>patch.fx[c.slot]&&(patch.fx[c.slot][1]>>>0)===c.id&&MOD.sources.some(x=>x.id===c.src)).map(c=>({...c}));
+  return true;
+}
+// The panel's controls to the sources' settings (after a patch's modulation loaded).
+function modRefreshUI(){
+  for(const s of MOD.sources){
+    const ui=MOD.ui&&MOD.ui[s.id];if(!ui)continue;
+    for(const b of ui.shapes.children)b.setAttribute("aria-checked",String(b.dataset.shape===s.shape));
+    for(const k of ["rate","depth"]){ui[k].input.value=String(s[k]);ui[k].out.textContent=k==="rate"?modRateText(s.rate):s.depth+"%";}
+  }
+}
+// A source's value now, -1..1; Random is a smoothed sample-and-hold.
+function modValue(src,t){
+  const ph=(t*modHz(src.rate))%1;
+  if(src.shape==="sine")return Math.sin(2*Math.PI*ph);
+  if(src.shape==="tri")return ph<0.5?4*ph-1:3-4*ph;
+  if(src.shape==="square")return ph<0.5?1:-1;
+  if(src.shape==="saw")return 2*ph-1;
+  const step=Math.floor(t*modHz(src.rate));
+  if(step!==src.rndAt){src.rnd=[src.rnd[1],Math.random()*2-1];src.rndAt=step;}
+  const f=ph*ph*(3-2*ph);                      // smoothstep between holds: a drift, not a jump
+  return src.rnd[0]+(src.rnd[1]-src.rnd[0])*f;
+}
+// Where a cable moves its knob now: around the set value by +-depth/2 of the range.
+function modTarget(c,t){
+  const src=MOD.sources.find(s=>s.id===c.src), f=patch&&patch.fx[c.slot];
+  if(!src||!f)return null;
+  const e=BYID[f[1]>>>0], pd=e&&e.params&&e.params[c.k-2]; if(!pd)return null;
+  const max=pd.max||100, base=f[c.k]|0;
+  return Math.max(0,Math.min(max,Math.round(base+modValue(src,t)*src.depth/100*max/2)));
+}
+function modCanSend(){return !!(midiOut&&patch&&!READ_ONLY&&!busy&&!syncing&&!midiActionActive&&!(typeof editingBlocked==="function"&&editingBlocked()));}
+function modTick(){
+  if(!MOD)return;
+  const t=(performance.now()-MOD.t0)/1000;
+  // Each knob's dot follows its target; sends go round-robin, only for changes.
+  const n=MOD.cables.length;let sent=0;
+  for(let i=0;i<n;i++){
+    const c=MOD.cables[(MOD.queue+i)%n], v=modTarget(c,t);
+    if(v==null)continue;
+    const kn=(KNOBREG[c.slot]||[])[c.k-2], e=BYID[patch.fx[c.slot][1]>>>0], max=(e&&e.params[c.k-2].max)||100;
+    if(kn&&kn._mod)kn._mod(v/max);
+    const key=c.slot+":"+c.k;
+    if(MOD.sent.get(key)===v||sent>=MOD_PER_TICK||!modCanSend()||!liveEditable(c.slot))continue;
+    sendParam(c.slot,c.k,v);MOD.sent.set(key,v);sent++;
+  }
+  MOD.queue=(MOD.queue+1)%Math.max(1,n);
+  modScopes(t);
+}
+function modStart(){if(!MOD.timer)MOD.timer=setInterval(modTick,MOD_TICK_MS);}
+function modStop(){if(MOD&&MOD.timer){clearInterval(MOD.timer);MOD.timer=0;}}
+// A knob back to where it is set (the cable came out).
+function modRestore(c){
+  const kn=(KNOBREG[c.slot]||[])[c.k-2];if(kn&&kn._mod)kn._mod(null);
+  MOD.sent.delete(c.slot+":"+c.k);
+  const f=patch&&patch.fx[c.slot];
+  if(f&&modCanSend()&&liveEditable(c.slot))sendParam(c.slot,c.k,f[c.k]|0);
+}
+function modConnect(src,slot,k){
+  const old=MOD.cables.findIndex(c=>c.slot===slot&&c.k===k);
+  if(old>=0)MOD.cables.splice(old,1);
+  MOD.cables.push({src,slot,k,id:(patch.fx[slot][1]>>>0)});
+  modSave();modJacks();
+  if(!liveEditable(slot))banner(`Slot ${slot+1} can't move live on this firmware (slots 1-3 only), so this cable has no effect there. MIDISTOMP 2.0.4 moves all six.`);
+}
+function modDisconnect(c){const i=MOD.cables.indexOf(c);if(i>=0)MOD.cables.splice(i,1);modRestore(c);modSave();modJacks();modCables();}
+
+/* ---- the panel ---- */
+function modBuild(){
+  const box=$("modPanel");if(!box||MOD.built)return;MOD.built=true;
+  box.textContent="";
+  const head=document.createElement("div");head.className="mod-head";
+  const h=document.createElement("h2");h.id="modTitle";h.textContent="Modulation";
+  const hint=document.createElement("p");hint.className="hint";
+  hint.textContent="Hold a jack and drag the cable onto a knob's jack. Pull a cable out of a knob to move it; drop it on nothing to remove it. Runs while the editor is connected; Store keeps the knobs where you set them.";
+  head.append(h,hint);
+  const row=document.createElement("div");row.className="mod-row";
+  for(const src of MOD.sources){
+    const card=document.createElement("div");card.className="mod-src";card.style.setProperty("--src",src.color);
+    const top=document.createElement("div");top.className="mod-src-top";
+    const name=document.createElement("span");name.className="mod-name";name.textContent=src.label;
+    const out=document.createElement("button");out.type="button";out.className="mod-out";out.dataset.src=src.id;
+    out.title=`${src.label} output: hold and drag to a knob's jack`;out.setAttribute("aria-label",`${src.label} output jack`);
+    top.append(name,out);
+    const scope=document.createElement("canvas");scope.className="mod-scope";scope.width=176;scope.height=44;scope.dataset.src=src.id;
+    const shapes=document.createElement("div");shapes.className="mod-shapes";shapes.setAttribute("role","radiogroup");shapes.setAttribute("aria-label",src.label+" shape");
+    for(const [v,t] of MOD_SHAPES){
+      const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("role","radio");b.dataset.shape=v;
+      b.setAttribute("aria-checked",String(src.shape===v));
+      b.onclick=()=>{src.shape=v;modSave();for(const x of shapes.children)x.setAttribute("aria-checked",String(x===b));};
+      shapes.appendChild(b);
+    }
+    const ctl=document.createElement("div");ctl.className="mod-ctl";
+    const slider=(label,key,fmt)=>{
+      const l=document.createElement("label");const sp=document.createElement("span");sp.textContent=label;
+      const i=document.createElement("input");i.type="range";i.min="0";i.max="100";i.value=String(src[key]);i.setAttribute("aria-label",src.label+" "+label);
+      const o=document.createElement("output");o.textContent=fmt(src[key]);
+      i.oninput=()=>{src[key]=+i.value;o.textContent=fmt(src[key]);modSave();};
+      ((MOD.ui||(MOD.ui={}))[src.id]||(MOD.ui[src.id]={shapes}))[key]={input:i,out:o};
+      l.append(sp,i,o);return l;
+    };
+    ctl.append(slider("Rate","rate",modRateText),slider("Depth","depth",v=>v+"%"));
+    card.append(top,scope,shapes,ctl);row.appendChild(card);
+  }
+  box.append(head,row);
+  box.addEventListener("pointerdown",modPointerDown);
+}
+// The scopes: the last two seconds of each source, the newest on the right.
+function modScopes(t){
+  for(const cv of document.querySelectorAll("#modPanel canvas.mod-scope")){
+    const src=MOD.sources.find(s=>s.id===cv.dataset.src);if(!src)continue;
+    const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle=`rgb(${src.color} / .9)`;ctx.lineWidth=1.5;ctx.beginPath();
+    const saved=[src.rnd[0],src.rnd[1],src.rndAt];
+    for(let x=0;x<W;x+=2){
+      const tt=src.shape==="random"?t:t-2+2*x/W, v=src.shape==="random"?null:modValue(src,tt);
+      const y=H/2-(v==null?0:v)*(H/2-4)*src.depth/100;
+      if(v==null)continue;
+      x?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    }
+    if(src.shape==="random"){                   // Random: its current value as a level, history unknown
+      const v=modValue(src,t), y=H/2-v*(H/2-4)*src.depth/100;
+      ctx.moveTo(0,y);ctx.lineTo(W,y);
+    }
+    ctx.stroke();
+    src.rnd=[saved[0],saved[1]];src.rndAt=saved[2];
+  }
+}
+
+/* ---- the jacks on the knobs, and the cables ---- */
+// Called after every render: a jack on each continuous knob, lit when patched; cables to a slot whose effect
+// changed come out.
+function modJacks(){
+  if(!MOD)return;
+  let dropped=false;
+  for(const c of [...MOD.cables])if(!patch||!patch.fx[c.slot]||(patch.fx[c.slot][1]>>>0)!==c.id){
+    const i=MOD.cables.indexOf(c);MOD.cables.splice(i,1);MOD.sent.delete(c.slot+":"+c.k);dropped=true;}
+  if(dropped&&patch&&MOD.pkey===modPatchKey())modSave();
+  const show=modShown();
+  KNOBREG.forEach((list,s)=>(list||[]).forEach((kn,ki)=>{
+    if(!kn||kn.classList.contains("mode-selector"))return;
+    let j=kn.querySelector(".mod-jack");
+    if(!j){j=document.createElement("button");j.type="button";j.className="mod-jack";j.dataset.slot=String(s);j.dataset.k=String(ki+2);
+      j.setAttribute("aria-label",`Slot ${s+1} knob ${ki+1} modulation input`);kn.appendChild(j);}
+    const c=MOD.cables.find(x=>x.slot===s&&x.k===ki+2), src=c&&MOD.sources.find(x=>x.id===c.src);
+    j.hidden=!show;j.classList.toggle("on",!!c);j.classList.toggle("dead",!liveEditable(s));
+    j.style.setProperty("--src",src?src.color:"");
+    kn.style.setProperty("--modc",src?`rgb(${src.color.replace(/ /g,",")})`:"");
+    j.title=!liveEditable(s)?"This slot can't move live on this firmware":c?`${src.label}: pull to move, drop on nothing to remove`:"Modulation input: drag a cable here";
+    if(!c&&kn._mod)kn._mod(null);
+  }));
+  modCables();
+}
+function modOverlay(){
+  let svg=$("modCables");
+  if(!svg){svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.id="modCables";svg.setAttribute("aria-hidden","true");document.body.appendChild(svg);}
+  return svg;
+}
+const modCenter=el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,ok:r.width>0};};
+// A cable from a to b, hanging: the further apart, the more slack.
+function modPath(a,b){
+  const d=Math.hypot(b.x-a.x,b.y-a.y), sag=Math.min(160,40+d*0.25);
+  return `M${a.x} ${a.y}C${a.x} ${a.y+sag} ${b.x} ${b.y+sag} ${b.x} ${b.y}`;
+}
+function modCables(){
+  if(!MOD)return;
+  const svg=modOverlay();svg.textContent="";
+  const show=modShown();
+  const add=(a,b,color,cls)=>{
+    const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",modPath(a,b));
+    p.setAttribute("class","mod-cable "+(cls||""));p.style.setProperty("--src",color);svg.appendChild(p);
+    const tip=document.createElementNS("http://www.w3.org/2000/svg","circle");tip.setAttribute("cx",b.x);tip.setAttribute("cy",b.y);tip.setAttribute("r","3.5");
+    tip.setAttribute("class","mod-plug");tip.style.setProperty("--src",color);svg.appendChild(tip);
+  };
+  if(show)for(const c of MOD.cables){
+    const out=document.querySelector(`#modPanel .mod-out[data-src="${c.src}"]`), jack=document.querySelector(`.mod-jack[data-slot="${c.slot}"][data-k="${c.k}"]`);
+    if(!out||!jack)continue;
+    const a=modCenter(out),b=modCenter(jack);if(!a.ok||!b.ok)continue;
+    add(a,b,MOD.sources.find(s=>s.id===c.src).color,liveEditable(c.slot)?"":"dead");
+  }
+  if(MOD.drag){
+    const out=document.querySelector(`#modPanel .mod-out[data-src="${MOD.drag.src}"]`);
+    if(out)add(modCenter(out),{x:MOD.drag.x,y:MOD.drag.y},MOD.sources.find(s=>s.id===MOD.drag.src).color,"live");
+  }
+  cancelAnimationFrame(MOD.raf);
+  if(show&&(MOD.cables.length||MOD.drag))MOD.raf=requestAnimationFrame(modCables);   // follow scrolling and layout
+}
+function modPointerDown(ev){
+  const out=ev.target.closest&&ev.target.closest(".mod-out");
+  if(!out)return;
+  ev.preventDefault();
+  modDragStart(out.dataset.src,ev);
+}
+function modDragStart(src,ev){
+  MOD.drag={src,x:ev.clientX,y:ev.clientY};
+  const move=e=>{MOD.drag.x=e.clientX;MOD.drag.y=e.clientY;
+    for(const j of document.querySelectorAll(".mod-jack.target"))j.classList.remove("target");
+    const el=document.elementFromPoint(e.clientX,e.clientY), j=el&&el.closest&&el.closest(".mod-jack");if(j)j.classList.add("target");};
+  const up=e=>{
+    window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);
+    for(const j of document.querySelectorAll(".mod-jack.target"))j.classList.remove("target");
+    const el=document.elementFromPoint(e.clientX,e.clientY), j=el&&el.closest&&el.closest(".mod-jack");
+    const d=MOD.drag;MOD.drag=null;
+    if(j&&!j.hidden&&patch)modConnect(d.src,+j.dataset.slot,+j.dataset.k);
+    modCables();
+  };
+  window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+  modCables();
+}
+// A knob's jack: pull its cable out (and carry it), or start nothing.
+document.addEventListener("pointerdown",ev=>{
+  const j=ev.target.closest&&ev.target.closest(".mod-jack");
+  if(!j||!MOD)return;
+  ev.preventDefault();ev.stopPropagation();
+  const c=MOD.cables.find(x=>x.slot===+j.dataset.slot&&x.k===+j.dataset.k);
+  if(!c)return;
+  modDisconnect(c);
+  modDragStart(c.src,ev);
+},true);
+const modShown=()=>!!(MOD&&midiOut&&midiOut.state!=="disconnected"&&patch&&!READ_ONLY);
+// From updateActionState: the panel and the jacks only on a writable connected pedal with a patch.
+function modSync(){
+  modInit();
+  const box=$("modPanel"), show=modShown();
+  if(box)box.hidden=!show;
+  if(show)modBuild();
+  const pkey=modPatchKey();
+  if(pkey!==MOD.pkey){
+    const switched=curProg!==MOD.prog||!MOD.pkey;      // another patch, not this one renamed or edited
+    if(modLoad(pkey)){MOD.sent.clear();}                // its own modulation
+    else if(switched||!patch){MOD.cables.length=0;MOD.sent.clear();}
+    else{                                               // this patch, edited: its modulation moves to the new key
+      const all=modPatchStore();delete all[MOD.pkey];try{localStorage.setItem(MOD_PATCHES,JSON.stringify(all));}catch(e){}
+      MOD.pkey=pkey;modSave();
+    }
+    MOD.pkey=pkey;MOD.prog=curProg;modRefreshUI();
+  }
+  if(show)modStart();else modStop();      // the scopes run while the panel shows; sends only for cables
+  modJacks();
+}
 function setPedalTuner(on){
   if(!midiOut||READ_ONLY||DEVID!==0x61){banner("Connect an MS-70CDR first.");return;}
   send([0xb0,0x4a,on?127:0]);
@@ -4313,7 +4717,8 @@ async function fsReadInstalled(){
       loaderProgress("effects",i,rest.length,f.name.replace(/\.ZDL$/i,""));
       f.info=await fsHead(f);
     }
-    if(fsSetInstalled(files)){
+    await fsShowFiles(files);                       // the Effects drawer, from this same read
+    if(fsInstalled){
       log(`effects on the pedal: ${fsInstalled.size}; the slot menus list only these`);
       if(rest.length>10)banner(`${fsInstalled.size} effects on the pedal. The slot menus now list only these.`);
     }
@@ -4404,6 +4809,11 @@ async function fsScan_(){
     f.info=await fsHead(f);
     fsProgAdd(1);
   }
+  await fsShowFiles(files);
+}
+// The file list read (with our effects' versions): free space, then the Effects drawer from it. Connect's
+// read (fsReadInstalled) lands here too, so the drawer is ready without reading the pedal again.
+async function fsShowFiles(files){
   const usage=await fsAsk([0x60,0x29,0,0,0,0,0]);
   let free=null;
   if(usage){const d=usage.slice(1);if(d[3]===0x60&&d[4]===0x04)free=d[15]+d[16]*128+d[17]*16384+d[18]*2097152+d[19]*268435456;}

@@ -14,6 +14,17 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   light. Not yet tried on the pedal.
 
 ### Editor
+- **Modulation:** two LFOs and a Random, above the routing, each with an output
+  jack, shape, Rate, Depth and a live scope. Hold a jack and drag the cable onto
+  any knob's jack; pull a cable out to move it, drop it on nothing to remove it.
+  The editor moves the patched knobs live around where they are set (at most 6
+  knob moves a tick, only on a change), so it runs while the editor is connected;
+  Store keeps the knobs where you set them. The modulation is saved with each
+  patch in this browser (known by its name and effects) and comes back with it.
+- **Presets:** each slot can save its effect's knobs under a name, load them in
+  any slot running that effect, or go back to Default. Kept in this browser.
+- **Connect fills the Effects library** from the same read, so opening it reads
+  nothing more.
 - **G1on editing, experimental (#13):** click "Enable writes (experimental)" with
   a G1on connected: the editor writes the current patch back unchanged, and
   editing unlocks only if every byte comes back the same. Edits are written as

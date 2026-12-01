@@ -110,6 +110,44 @@
   .connect-dialog .hint{margin:14px 0 0;font-size:12px}
   @keyframes ld-blink{50%{opacity:.25}}
   @media (prefers-reduced-motion:reduce){.connect-dialog li[data-state=active]::before{animation:none}}
+  /* Modulation (patch_editor.html builds it) */
+  .mod{--mod-line:var(--control-border);--mod-muted:var(--faint);--mod-hole:#0c0c0f;--mod-face:var(--surface-raised);--mod-card:var(--field);
+    --mod-screen:var(--screen-bg);--mod-accent:var(--accent);--mod-mono:var(--mono);
+    margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+  .knobs{--mod-line:var(--control-border);--mod-hole:#0c0c0f;--mod-face:var(--surface-raised);--mod-accent:var(--accent)}
+  .knob{position:relative}
+  .preset-bar{display:flex;gap:6px;align-items:center}
+  .preset-bar select{flex:1;min-width:0;padding-top:4px;padding-bottom:4px;font-size:13px}
+  .preset-bar button{min-height:0;padding:4px 10px;font-size:12px}
+  .mod-jack{position:absolute;top:0;right:2px;width:12px;height:12px;min-height:0;padding:0;border-radius:50%;cursor:grab;
+    border:1.5px solid var(--mod-line);background:radial-gradient(circle,var(--mod-hole) 0 2px,var(--mod-face) 2.5px);box-shadow:none}
+  .mod-jack:hover,.mod-jack.target{border-color:var(--mod-accent);transform:scale(1.25)}
+  .mod-jack.on{border-color:rgb(var(--src));background:radial-gradient(circle,rgb(var(--src)) 0 3px,var(--mod-face) 3.5px)}
+  .mod-jack.dead{opacity:.35;cursor:not-allowed}
+  .mod-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap}
+  .mod-head h2{margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mod-muted)}
+  .mod-head .hint{margin:0;max-width:80ch;font-size:12px}
+  .mod-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  .mod-src{border:1px solid var(--mod-line);border-radius:10px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;
+    background:radial-gradient(at 60% 100%,rgb(var(--src) / .10),transparent 75%),var(--mod-card)}
+  .mod-src-top{display:flex;align-items:center;justify-content:space-between}
+  .mod-name{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:rgb(var(--src))}
+  .mod-out{width:22px;height:22px;min-height:0;padding:0;border-radius:50%;cursor:grab;border:2px solid rgb(var(--src));
+    background:radial-gradient(circle,var(--mod-hole) 0 4px,var(--mod-face) 4.5px);box-shadow:0 0 0 3px rgb(var(--src) / .15)}
+  .mod-out:hover{box-shadow:0 0 0 5px rgb(var(--src) / .25)}
+  .mod-scope{width:100%;height:44px;border-radius:6px;background:var(--mod-screen)}
+  .mod-shapes{display:flex;gap:4px;flex-wrap:wrap}
+  .mod-shapes button{min-height:0;padding:2px 8px;font-size:11px;border-radius:999px}
+  .mod-shapes button[aria-checked=true]{background:rgb(var(--src) / .2);border-color:rgb(var(--src));color:inherit}
+  .mod-ctl{display:grid;gap:4px}
+  .mod-ctl label{display:grid;grid-template-columns:3.5em minmax(0,1fr) 4em;align-items:center;gap:8px;font-size:12px;color:var(--mod-muted)}
+  .mod-ctl input{width:100%;min-width:0;accent-color:rgb(var(--src))}
+  .mod-ctl output{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mod-mono)}
+  #modCables{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:50;overflow:visible}
+  .mod-cable{fill:none;stroke:rgb(var(--src));stroke-width:3;stroke-linecap:round;opacity:.85;filter:drop-shadow(0 2px 2px rgb(0 0 0 / .35))}
+  .mod-cable.live{opacity:.6;stroke-dasharray:6 5}
+  .mod-cable.dead{opacity:.3;stroke-dasharray:3 5}
+  .mod-plug{fill:rgb(var(--src))}
   /* MIDISTOMP routing (patch_editor.html builds it; shown only with MIDISTOMP) */
   .mst{--mst-text:var(--text);--mst-muted:var(--faint);--mst-line:var(--control-border);--mst-chip:var(--surface-raised);--mst-lane:rgba(255,255,255,.025);
     --mst-soft:var(--accent-soft);--mst-accent:var(--accent);--mst-a:#a5adff;--mst-b:#6fd3c1;--mst-warn:var(--warn);--mst-on-warn:#1c1408;
@@ -395,7 +433,7 @@ function arrange(){
   if($("operationStatus"))chainbar.appendChild($("operationStatus"));
   const perf=document.querySelector('[aria-label="Pedal performance controls"]');if(perf)chainbar.appendChild(perf);
   m.appendChild(chainbar);
-  for(const id of ["emptyEditor","slots","mstRouting"])if($(id))m.appendChild($(id));   // the routing panel: MIDISTOMP only
+  for(const id of ["emptyEditor","slots","modPanel","mstRouting"])if($(id))m.appendChild($(id));   // the routing panel: MIDISTOMP only
 
   // The rest (dialogs, drawers, log, notification bar) stays where the editor put it.
   const pe=$("pe");pe.hidden=false;

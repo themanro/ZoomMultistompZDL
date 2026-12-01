@@ -624,3 +624,63 @@ test('G1on writes (issue #13): the encoder gives back the reporter’s own dumps
  // A swap moves both blocks whole.
  const sw=c.g1Decode(c.g1SwapBlocks(vib,0,1));assert.equal(sw.fx[0][1],c.g1Decode(vib).fx[1][1]);assert.equal(sw.fx[1][1],c.g1Decode(vib).fx[0][1]);
 });
+test('Connect’s effects read fills the Effects drawer, so opening it reads nothing more',async()=>{
+ let lists=0,heads=0;
+ const files=()=>[{name:'FLST_SEQ.ZDT',size:9},{name:'Aurora.ZDL',size:23462},{name:'ZNR.ZDL',size:5000}];
+ const c=context({midiOut:{},DEVID:0x61,busy:false,actionCancelled:false,fsInstalled:null,fsFiles:null,fsIndex:[],fsStock:null,fsZoomShown:false,
+  fsHeads:new Map(),LOADER:{},patch:null,
+  fsLoadIndex:async()=>{},fsHeadsLoad(){},fsList:async()=>{lists++;return files();},
+  fsHead:async f=>{heads++;return f.name==='Aurora.ZDL'?{gid:8,fxid:424,version:'0.01'}:{gid:1,fxid:80,version:'1.00'};},
+  fsAsk:async()=>[0xf0,0x52,0,0x61,0x60,0x04,0,0,0,0,0,0,0,0,0,0,0x10,0x20,0,0,0xf7],
+  fsRender(){},fsRenderNam(){},fxCheckRender(){},fsRoom:()=>null,fsSay(){},banner(){},log(){},loaderProgress(){},render(){},
+  $:()=>({textContent:''})});
+ vm.runInContext(['fsSetInstalled','fsShowFiles','fsReadInstalled'].map(fn).join('\n')+'\n'+src.split('\n').find(l=>l.startsWith('const fsPatchId='))+';globalThis.state=()=>({fsFiles,fsInstalled});',c);
+ await c.fsReadInstalled();
+ const s=c.state();
+ assert.equal(lists,1);assert.equal(heads,2);
+ assert(s.fsFiles&&s.fsFiles.files.length===3,'the drawer has the pedal’s files');
+ assert.equal(s.fsFiles.files.find(f=>f.name==='Aurora.ZDL').info.fxid,424);
+ assert(s.fsInstalled&&s.fsInstalled.size===2);
+});
+test('presets: save a slot’s knobs under a name, load them back, Default gives the effect’s own values',()=>{
+ const store={};const set=[];let applied=0;const notes=[];
+ const els=[];const mk=tag=>{const el={tag,children:[],options:[],value:'',hidden:false,textContent:'',title:'',attrs:{},
+   setAttribute(k,v){this.attrs[k]=v;},appendChild(c){this.children.push(c);if(tag==='select')this.options.push(c);},append(...c){c.forEach(x=>this.appendChild(x));},
+   set textContent(v){this._t=v;if(v==='')this.children=[],this.options=[];},get textContent(){return this._t;}};els.push(el);return el;};
+ const e={id:1077019408,name:'Aurora',params:[{name:'Decay',max:100,default:55},{name:'Tone',max:100,default:55}]};
+ const knob=k=>({_setNorm:n=>set.push([k,Math.round(n*100)])});
+ const c=context({document:{createElement:mk},localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}},
+  patch:{fx:[[1,e.id,70,20]]},KNOBREG:[[knob(0),knob(1)]],liveEditable:()=>false,autoApplyMaybe:()=>applied++,
+  banner:t=>notes.push(t),prompt:()=>'Big wash',confirm:()=>true,editingBlocked:()=>false});
+ vm.runInContext(['presetStore','presetWrite','presetList','presetLoad','presetBar'].map(fn).join('\n')+';var presetPicked=[];const PRESET_KEY="pe_presets_v1";',c);
+ const bar=c.presetBar(0,e);const [pick,save,del]=bar.children;
+ save.onclick();
+ assert.deepEqual(JSON.parse(store.pe_presets_v1).Aurora,[{name:'Big wash',values:[70,20]}]);
+ assert.match(notes.at(-1),/Saved the Aurora preset “Big wash”/);
+ pick.value='\u0000default';pick.onchange();
+ assert.deepEqual(set.splice(0),[[0,55],[1,55]]);assert.equal(applied,1);
+ pick.value='Big wash';pick.onchange();
+ assert.deepEqual(set.splice(0),[[0,70],[1,20]]);
+ del.onclick();assert.equal(JSON.parse(store.pe_presets_v1).Aurora,undefined);
+});
+test('modulation is saved with its patch (by name and effects) and comes back with it',()=>{
+ const store={};
+ const c=context({localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;},removeItem:k=>{delete store[k];}},banner(){},
+  patch:{name:'A',fx:[[1,10],[1,20],[0,0],[0,0],[0,0],[0,0]]}});
+ vm.runInContext(['modPatchKey','modPatchStore','modSave','modLoad'].map(fn).join('\n')+';const MOD_PATCHES="pe_mod_patches_v1";'
+  +'var MOD={sources:[{id:"lfo1",shape:"sine",rate:30,depth:40},{id:"rnd",shape:"random",rate:45,depth:25}],cables:[]};globalThis.M=()=>MOD;',c);
+ const M=c.M();
+ M.cables.push({src:'lfo1',slot:1,k:3,id:20});M.sources[0].rate=77;c.modSave();
+ M.cables.length=0;M.sources[0].rate=30;
+ c.patch={name:'B',fx:[[1,10],[1,20],[0,0],[0,0],[0,0],[0,0]]};
+ assert.equal(c.modLoad(c.modPatchKey()),false);
+ c.patch={name:'A',fx:[[1,10],[1,20],[0,0],[0,0],[0,0],[0,0]]};
+ assert.equal(c.modLoad(c.modPatchKey()),true);
+ assert.deepEqual(JSON.parse(JSON.stringify(M.cables)),[{src:'lfo1',slot:1,k:3,id:20}]);assert.equal(M.sources[0].rate,77);
+ // the same name with another effect in that slot: that cable doesn't come back
+ c.patch={name:'A',fx:[[1,10],[1,99],[0,0],[0,0],[0,0],[0,0]]};
+ assert.equal(c.modLoad('A|a,k,0,0,0,0'),true);assert.equal(M.cables.length,0);
+ // no cables left: the patch's entry goes
+ c.patch={name:'A',fx:[[1,10],[1,20],[0,0],[0,0],[0,0],[0,0]]};M.cables.length=0;c.modSave();
+ assert.deepEqual(JSON.parse(store.pe_mod_patches_v1),{});
+});
