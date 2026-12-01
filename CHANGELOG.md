@@ -7,6 +7,21 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **Routing and tap tempo on MIDISTOMP:** with a pedal running MIDISTOMP, a
+  Routing panel under the slots sets the effect chain's IN, [ROUTE], [MIX] and
+  OUT controls over MIDI CC 85-101, scaled as MIDISTOMP 2.0.4.2's mixer does, and
+  **Tap tempo** (or T) sends CC 82. The pedal can't report its routing over USB,
+  so a control shows — until moved here; Store keeps it in the patch. Set Pedal
+  INPUT and MIDI channel as on the pedal. Hidden on Zoom's firmware.
+- **Slot menus list only what's on the pedal:** after Connect the editor reads the
+  pedal's effect files and their IDs, and each slot's menu then lists those (plus
+  whatever the slot already plays). Zoom's own effects are remembered in this
+  browser per model, so a stock pedal's ~140 files are read once.
+- **Clear all patches checks its work:** it reads every patch back and writes one
+  that isn't Empty once more, then names any still not Empty. On an MS-70CDR,
+  patch 1 had kept its name after a clear with nothing to say so.
+- An effect file whose header didn't read is read again on the next scan, rather
+  than shown as "another effect" until the page is reloaded.
 - **Set up a pedal from scratch:** **Clear all patches…** (Settings → Advanced →
   Pedal bank backup) writes an Empty patch into all 50, as ✕ erase does for one,
   after one confirm. **Select all** in Effects → Zoom's effects on the pedal ticks

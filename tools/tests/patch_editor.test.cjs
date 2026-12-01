@@ -131,18 +131,29 @@ test('the slot on the pedal screen: stored as 6 minus the slot number (hardware,
  for(let s=0;s<6;s++){const p=c.decodePatch(c.base);p.curfx=s;const raw=c.encodePatch(p,c.base);
   assert.equal(stored(raw),5-s);assert.equal(c.decodePatch(raw).curfx,s);}
 });
-test('Clear all patches writes an Empty patch into all 50, and nothing when cancelled or read-only',async()=>{
+test('Clear all patches writes an Empty patch into all 50, reads each back, and writes a lost one again',async()=>{
  const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
- for(const [answer,readOnly,writes] of [[true,false,50],[false,false,0],[true,true,0]]){
-  const sent=[];const c=context({DEVID:97,midiOut:{},READ_ONLY:readOnly,library:[],libraryRaw:[],confirm:()=>answer,
-   send:m=>sent.push(m),zx:b=>[0xf0,0x52,0,97,...b,0xf7],renderLibrary:()=>{},refreshCurrent:async()=>{}});
-  vm.runInContext(codec+'\n'+fn('emptyPatch')+'\n'+fn('storeTo')+'\n'+fn('writeRaw')+'\n'+fn('clearBank'),c);
+ // [confirm answer, read-only, writes the pedal drops for patch 1, sends of the Empty dump, patches left]
+ for(const [answer,readOnly,drop,writes,left] of [[true,false,0,50,0],[true,false,1,51,0],[true,false,9,51,1],[false,false,0,0,0],[true,true,0,0,0]]){
+  const sent=[];let buffer=null,dropped=0,notice='';const reads=[];
+  const c=context({DEVID:97,midiOut:{},READ_ONLY:readOnly,library:[],libraryRaw:[],curProg:0,confirm:()=>answer,sleep:async()=>{},
+   send:m=>{sent.push(m);if(m.length===146)buffer=m;
+    if(m[4]===0x32){if(m[8]===0&&dropped<drop){dropped++;return;}c.bank[m[8]]=buffer;}},
+   log:()=>{},banner:t=>{notice=t;},zx:b=>[0xf0,0x52,0,97,...b,0xf7],renderLibrary:()=>{},refreshCurrent:async()=>{},
+   readOnce:async k=>{reads.push(k);return c.bank[k];}});
+  vm.runInContext(codec+';globalThis.bank=Array.from({length:50},(_,k)=>{const p=emptyPatch();p.name="Old "+k;p.fx[0][1]=5;return encodePatch(p);});\n'
+   +fn('emptyPatch')+'\n'+fn('storeTo')+'\n'+fn('writeRaw')+'\n'+fn('clearBank'),c);
   await c.clearBank();
-  const stores=sent.filter(m=>m[4]===0x32).map(m=>m[8]);
-  assert.deepEqual(stores,writes?Array.from({length:50},(_,k)=>k):[]);
   const dumps=sent.filter(m=>m.length===146);
   assert.equal(dumps.length,writes);
   for(const d of dumps){assert.equal(c.decodePatch(d).name,'Empty');assert.equal(d[3],97);}
+  if(!writes){assert.equal(reads.length,0);continue;}
+  assert.deepEqual(sent.filter(m=>m[4]===0x32).slice(0,50).map(m=>m[8]),Array.from({length:50},(_,k)=>k));
+  assert.equal(reads.length,50+(writes-50));       // every patch read once, a rewritten one again
+  const notEmpty=c.bank.filter(d=>c.decodePatch(d).name!=='Empty').length;
+  assert.equal(notEmpty,left);assert.equal(c.library.filter(p=>p.name!=='Empty').length,left);
+  assert.match(notice,left?/except #1/:/All 50 patches are now Empty/);
+  assert.equal(c.curProg,0);
  }
 });
 test('same-topology refresh retains slot arrays and DOM while accepting real renames',()=>{
@@ -445,4 +456,33 @@ test('Zoom\'s own effects are removable only from their own list, only when in t
  assert.deepEqual(done,[],'nothing was written for a refused removal');
  assert.equal(await c.fsRemove_('HALL.ZDL',{zoom:true}),true);
  assert.deepEqual(done,['write FLST_SEQ.ZDT','delete HALL.ZDL']);
+});
+test('once the pedal is read, a slot menu lists only its effects and the one the slot has',()=>{
+ const line=src.split('\n').find(l=>l.startsWith('const DB='));
+ const el=tag=>({tag,children:[],label:'',value:'',textContent:'',disabled:false,appendChild(c){this.children.push(c);},set innerHTML(v){this.children=[];}});
+ const c=context({document:{createElement:el},$:()=>null,BYID:{},patch:null,render:()=>{},fsHeads:new Map()});
+ vm.runInContext(line+'\nlet fsInstalled=null;\n'+['const fsPatchId=','function fsSetInstalled'].map(k=>{const i=src.indexOf(k);return src.slice(i,src.indexOf('\n}',i)+2).split('\n')[0].startsWith('const')?src.slice(i,src.indexOf('\n',i)):src.slice(i,src.indexOf('\n}',i)+2);}).join('\n')+'\n'+fn('effectOptions')+'\nglobalThis.DB=DB;globalThis.fsPatchId=fsPatchId;',c);
+ const names=sel=>sel.children.flatMap(g=>g.tag==='optgroup'?g.children.map(o=>o.textContent):[]);
+ const arrakis=c.DB.custom.find(e=>e.name==='Arrakis'),stock=c.DB.stock[0],other=c.DB.stock[1];
+ // Every DB effect's ID is the one fsPatchId gives its group and effect number.
+ for(const e of [...c.DB.custom,...c.DB.stock])if(e.fxid<1024)assert.equal(c.fsPatchId(e),e.id>>>0,e.name);
+ let sel=el('select');c.effectOptions(sel,0,0);assert(names(sel).length>100);
+ // Arrakis and one of Zoom's on the pedal, plus a file whose header didn't read.
+ assert.equal(c.fsSetInstalled([{name:'FLST_SEQ.ZDT',size:9},{name:'Arrakis.ZDL',size:1,info:{gid:8,fxid:473}},
+  {name:'X.ZDL',size:1,info:{gid:stock.gid,fxid:stock.fxid}},{name:'Bad.ZDL',size:1,info:null}]),true);
+ sel=el('select');c.effectOptions(sel,0,0);assert.deepEqual(names(sel).sort(),[arrakis.name,stock.name].sort());
+ assert(sel.children.at(-1).disabled);
+ sel=el('select');c.effectOptions(sel,0,other.id);assert(names(sel).includes(other.name));
+ // A header not read yet: nothing is decided.
+ assert.equal(c.fsSetInstalled([{name:'New.ZDL',size:1}]),false);
+});
+test('MIDISTOMP routing CCs land on the setting chosen, scaled as its mixer.S does (v2.0.4.2)',()=>{
+ const c=context();vm.runInContext(['const mstSetting=','const mstPan='].map(k=>{const i=src.indexOf(k);return src.slice(i,src.indexOf('\n',i));}).join('\n')+'\n'+fn('mstValue')+';globalThis.mstSetting=mstSetting;globalThis.mstPan=mstPan;',c);
+ for(const max of [1,2,3]){for(let t=0;t<=max;t++)assert.equal(c.mstSetting(c.mstValue(t,max),max),t,max+':'+t);
+  assert.equal(c.mstValue(0,max),0);assert.equal(c.mstValue(max,max),127);}
+ // A mono pedal scales Mode to Serial / Parallel: Parallel's value must not read as Split on it, or the reverse.
+ assert.equal(c.mstSetting(c.mstValue(1,1),1),1);assert.equal(c.mstSetting(c.mstValue(1,3),3),1);
+ // Levels: CC 84 is unity (user guide), 127 is 150; crossfades read like a pan.
+ assert.equal(c.mstSetting(84,150),100);assert.equal(c.mstSetting(127,150),150);assert.equal(c.mstSetting(0,150),0);
+ assert.equal(c.mstPan(c.mstSetting(c.mstValue(50,100),100)),'AB');assert.equal(c.mstPan(c.mstSetting(64,100)),'B2');assert.equal(c.mstPan(0),'A100');assert.equal(c.mstPan(100),'B100');assert.equal(c.mstPan(25),'A50');
 });

@@ -272,6 +272,20 @@
   h1{font-size:19px; margin:0 0 2px; letter-spacing:2px; text-transform:uppercase; font-weight:400;}
   .sub{color:var(--ink-soft); font-size:12px; margin:0 0 14px; text-transform:uppercase; letter-spacing:1px;}
   .bar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px;}
+  .mst{margin-top:14px;background:var(--panel);border:var(--b) solid var(--ink-soft);border-radius:var(--radius,0);padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+  .mst-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+  .mst-head h2{margin:0;font-size:14px;letter-spacing:1.5px;text-transform:uppercase}
+  .mst-head .hint{margin:0;max-width:72ch}
+  .mst-setup{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;font-size:13px}
+  .mst-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+  .mst-group{border:1px solid var(--ink-soft);border-radius:8px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .mst-group h3{margin:0 0 2px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+  .mst-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;align-items:center;gap:8px;font-size:13px}
+  .mst-row input[type=range]{width:100%;min-width:0;accent-color:var(--accent)}
+  .mst-row select{width:100%;min-width:0}
+  .mst-row output{font-family:var(--mono,monospace);font-variant-numeric:tabular-nums;text-align:right;color:var(--dim)}
+  .mst-row output.set{color:inherit}
+  .mst-row select{grid-column:2/4}
   .panel{background:var(--lcd-lit); border:var(--b) solid var(--ink); box-shadow:5px 5px 0 var(--ink); padding:12px;}
   button,select,input[type=text]{
     background:var(--lcd); color:var(--ink); border:var(--b) solid var(--ink); box-shadow:3px 3px 0 var(--ink);
@@ -471,6 +485,7 @@
   <span class="bar" role="group" aria-label="Pedal performance controls">
     <button id="tunerOn" title="Open the pedal tuner. Set BYPASS/MUTE TUNER on the pedal to choose dry bypass or silence. Does not change slot settings.">Bypass / Tuner</button>
     <button id="tunerOff" title="Close the pedal tuner and return to effects.">Resume effects</button>
+    <button id="tapTempo" hidden title="Tap the pedal's tempo once (MIDISTOMP, CC 82), as a tap on its tempo screen does. Click in time, or press T. Does nothing while MIDI clock sets the tempo.">Tap tempo</button>
     <button id="allSlotsOff" title="Turn all six slots off in the edit buffer. Keeps effects and knob values; Save to pedal is separate. Stasis explicit holds may continue.">All slots off</button>
   </span>
   <button id="store" title="Apply changed fields to the edit buffer and verify them. Sends pending edits now. The pedal may automatically save them when AUTO SAVE is enabled.">Apply changes</button>
@@ -568,6 +583,7 @@
     </div>
   </section>
   <div class="slots" id="slots"></div>
+  <section id="mstRouting" class="mst" hidden aria-labelledby="mstTitle"></section>
 </div>
 <div id="log" hidden></div>
 
@@ -1023,6 +1039,7 @@ function updateActionState(){
     const el=$(id); if(el)el.disabled=active||!writable||!patch;
   }
   for(const id of ["tunerOn","tunerOff"]){const el=$(id);if(el)el.disabled=active||!writable||DEVID!==0x61;}
+  mstSync(active);
   for(const id of ["restoreBtn","locwriteall"]){const el=$(id);if(el)el.disabled=active||!writable;}
   for(const id of ["pastehex","impsyx","connect"]){const el=$(id);if(el)el.disabled=active;}
   for(const id of ["copyhex","expsyx"]){const el=$(id);if(el)el.disabled=!patch;}
@@ -1192,6 +1209,7 @@ async function connect(){
     // 50 patches (the "cracking on connect"). Leave the full read to an explicit
     // "Reload bank" so it only happens when the user wants it (amp muted).
     await offerBankReload();
+    await midiAction(fsReadInstalled)();
   }catch(e){
     banner("MIDI access failed: "+e.message+" — check: Chrome/Edge? localhost? Did you allow the MIDI permission prompt? Is Zoom Effect Manager closed (it locks the port)?");
   }
@@ -1862,16 +1880,39 @@ async function clearBank(){
   if(!confirm("Erase ALL 50 patches on the pedal? Each becomes an Empty patch, and this can't be undone here: click Backup bank first if you might want them back.\n\nErase all 50?"))return;
   busy=true; busySince=performance.now();
   const raw=encodePatch(emptyPatch());
+  // Each patch is read back, and one that isn't Empty is written once more: on Roman's pedal
+  // (30 Nov 2026) patch 1 kept its name after a clear, with nothing to say so.
+  const isEmpty=d=>{ if(!d)return false; const p=decodePatch(d); return p.name==="Empty"&&p.fx.every(f=>!(f[1]>>>0)); };
+  let left=[],wrong=new Set();
+  const cur=curProg;
   try{
     for(let k=0;k<50;k++){
       await writeRaw(k,raw);
-      libraryRaw[k]=raw.slice(); library[k]=emptyPatch();
-      if(k%10===9){log(`cleared ${k+1}`);renderLibrary();}
+      if(k%10===9)log(`cleared ${k+1}, checking…`);
+    }
+    for(let pass=0;pass<2;pass++){
+      left=[];
+      for(let k=0;k<50;k++){
+        if(pass&&!wrong.has(k))continue;
+        const d=await readOnce(k,80,1600);
+        libraryRaw[k]=d||null; library[k]=d?decodePatch(d):null;
+        if(!isEmpty(d))left.push(k);
+      }
+      renderLibrary();
+      if(!left.length||pass)break;
+      log(`not Empty after the clear: ${left.map(k=>"#"+(k+1)).join(", ")}; writing again`,"warn");
+      wrong=new Set(left);
+      for(const k of left)await writeRaw(k,raw);
     }
   }finally{ busy=false; }
+  curProg=cur==null?49:cur;                  // the read-back ends on patch 50; go back to the known one
   renderLibrary(); await refreshCurrent();
-  log("bank cleared: all 50 patches are Empty");
-  banner("All 50 patches are now Empty.");
+  if(left.length){
+    const which=left.map(k=>"#"+(k+1)).join(", ");
+    banner(`Cleared, except ${which}: still not Empty after two writes. Erase ${left.length>1?"them":"it"} with ✕, or Reload bank to check.`);
+  }else{
+    banner("All 50 patches are now Empty (each read back to check).");
+  }
 }
 async function refreshCurrent(){
   if(curProg!=null){ send([0xc0,curProg]); await sleep(60); }
@@ -2362,35 +2403,30 @@ function drawCover(cv,b64){
 function effectOptions(sel,unknownId,currentId,unknownLabel){
   sel.innerHTML="";
   const mk=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;return o;};
+  // Once the pedal's files are read (fsReadInstalled), only the effects on it, and the one this slot has.
+  const has=e=>!fsInstalled||fsInstalled.has(e.id>>>0)||e.id===currentId;
+  const group=(label,list)=>{
+    list=list.filter(has);if(!list.length)return;
+    const g=document.createElement("optgroup");g.label=label;
+    for(const e of list)g.appendChild(mk(e.id,e.name));
+    sel.appendChild(g);
+  };
   sel.appendChild(mk(0,"+ Add effect"));
   if(unknownId) sel.appendChild(mk(unknownId,unknownLabel||(BYID[unknownId]?BYID[unknownId].name:"unknown effect 0x"+unknownId.toString(16))));
-  const gC=document.createElement("optgroup");gC.label="★ Custom (this repo)";
   // Unnamed NAM capture / CabIR slots are reserved IDs, not effects you have:
   // list them only when this slot already uses one. Named ones come from the
   // loader page (this browser) or from files staged in dist/.
   const reserved=e=>(e.namSlot&&!e.namNamed)||(e.cabSlot&&!e.cabNamed);
-  for(const e of DB.custom) if(!e.credit&&!(reserved(e)&&e.id!==currentId)) gC.appendChild(mk(e.id,e.name));
-  sel.appendChild(gC);
+  group("★ Custom (this repo)",DB.custom.filter(e=>!e.credit&&!(reserved(e)&&e.id!==currentId)));
   // Effects made by others (third-party packs in dist/): one group per maker, credited.
   const makers=new Map();for(const e of DB.custom) if(e.credit){if(!makers.has(e.credit))makers.set(e.credit,[]);makers.get(e.credit).push(e);}
-  for(const [credit,list] of makers){const g=document.createElement("optgroup");g.label="\u2605 "+credit;for(const e of list)g.appendChild(mk(e.id,e.name));sel.appendChild(g);}
-  if((DB.probes||[]).length && ($("showProbes")?.checked)){
-    const gP=document.createElement("optgroup");gP.label="\u2699 Probes (diagnostics — not release effects)";
-    for(const e of DB.probes) gP.appendChild(mk(e.id,e.name));
-    sel.appendChild(gP);
-  }
-  if((DB.legacy||[]).length){
-    const gL=document.createElement("optgroup");gL.label="⚠ Legacy (old builds — re-pick the current version)";
-    for(const e of DB.legacy) gL.appendChild(mk(e.id,e.name));
-    sel.appendChild(gL);
-  }
+  for(const [credit,list] of makers)group("\u2605 "+credit,list);
+  if((DB.probes||[]).length && ($("showProbes")?.checked))group("\u2699 Probes (diagnostics — not release effects)",DB.probes);
+  if((DB.legacy||[]).length)group("⚠ Legacy (old builds — re-pick the current version)",DB.legacy);
   const cats={};
   for(const e of DB.stock)(cats[e.category]=cats[e.category]||[]).push(e);
-  for(const c of Object.keys(cats).sort()){
-    const g=document.createElement("optgroup");g.label="Stock · "+c;
-    for(const e of cats[c]) g.appendChild(mk(e.id,e.name));
-    sel.appendChild(g);
-  }
+  for(const c of Object.keys(cats).sort())group("Stock · "+c,cats[c]);
+  if(fsInstalled){const o=mk("","Only the effects on the pedal. Install more in Effects.");o.disabled=true;sel.appendChild(o);}
 }
 // Rotary knob matched to the generative-music editor (Controls.swift Knob):
 // 21 ticks, 280° sweep from -140°, accent pointer, vertical-drag / wheel.
@@ -2581,7 +2617,7 @@ async function setSlotEffect(s,ne,{keepParams=false}={}){
   await materialize();
   log("wrote patch to buffer — effect set to "+(ne?ne.name:"empty"));
   const nid=f[1]>>>0;
-  if(nid && !seenOnPedal.has(nid) && library.filter(Boolean).length>0){
+  if(nid && !fsInstalled && !seenOnPedal.has(nid) && library.filter(Boolean).length>0){
     log(`"${ne?ne.name:"?"}" has not appeared in any patch on this pedal. The list `
        +`here is the full catalogue from every MS/G1/B1 model, not what is `
        +`installed on YOUR unit — if Effect Manager has not written it, the slot `
@@ -3035,6 +3071,162 @@ $("sendall").onclick=midiAction(sendFullPatch);
 // Original MS-70CDR tuner CC documented by g200kg/zoom-ms-utility,
 // midimessage.md. Tuner output (bypass/mute) is a pedal setting. No state
 // indicator: we cannot reliably observe a physical tuner exit.
+/* ---------- MIDISTOMP: routing and tap tempo over MIDI CC -------------------
+   Shown only while a pedal running MIDISTOMP is connected (its tag in the identity
+   reply). MIDISTOMP's CC chart (user guide section 8; asm/mixer/mixer.S in v2.0.4.2):
+   CC 85-101 set the EFFECT CHAIN routing, 0-127 scaled to each setting's range as
+   (value x max + 63) / 127; CC 82 at 64-127 taps the tempo once. The pedal can't
+   report its routing over USB yet (that needs MIDISTOMP's SysEx, its PR #64), so a
+   control shows "—" until it is moved here, and sends only then. STORE, or AUTO
+   SAVE, keeps the routing in the patch, as on the pedal. */
+const MST_LEVEL=150, MST_PAN=100;
+const MST_GROUPS=[
+  ["IN",[{cc:88,label:"Input",max:MST_LEVEL,hint:"Input Level (Split input: Input L)"},
+         {cc:96,label:"Input R",max:MST_LEVEL,hint:"Split input only"}]],
+  ["[ROUTE]",[{cc:93,label:"Mode",mode:true},
+         {cc:85,label:"Send",max:MST_PAN,pan:true,hint:"The send: A ↔ B, centre = both full"},
+         {cc:89,label:"Bus A",max:MST_LEVEL},{cc:90,label:"Bus B",max:MST_LEVEL}]],
+  ["[MIX]",[{cc:86,label:"Crossfade",max:MST_PAN,pan:true},
+         {cc:98,label:"Output",max:2,options:["Stereo","Mono","Split"]},
+         {cc:94,label:"Curve",max:2,options:["Smooth","DJ","Cut"]},
+         {cc:91,label:"Bus A",max:MST_LEVEL},{cc:92,label:"Bus B",max:MST_LEVEL},
+         {cc:95,label:"Phase B",max:1,options:["Normal","Invert"]},
+         {cc:99,label:"Mute A",max:1,options:["Off","On"]},{cc:100,label:"Mute B",max:1,options:["Off","On"]},
+         {cc:101,label:"Solo",max:2,options:["Off","A","B"]}]],
+  ["OUT",[{cc:87,label:"Master",max:MST_LEVEL,hint:"Master Level (Split output: Master L)"},
+         {cc:97,label:"Master R",max:MST_LEVEL,hint:"Split output only"}]],
+];
+const MST_MODES=["Serial","Parallel","Split","Mono Serial"];
+// MIDISTOMP's scaling, exactly as mixer.S computes it (the /127 is a multiply by 259 and a shift).
+const mstSetting=(v,max)=>Math.min(max,((v*max+63)*259)>>>15);
+// The CC value that gives setting t: of the values that do, the one nearest t's share of 127.
+function mstValue(t,max){
+  let best=-1;
+  for(let v=0;v<128;v++)if(mstSetting(v,max)===t&&(best<0||Math.abs(v-t*127/max)<Math.abs(best-t*127/max)))best=v;
+  return best<0?Math.round(t*127/max):best;
+}
+const mstPan=x=>x===50?"AB":(x<50?"A":"B")+2*Math.abs(x-50);
+const mstPref=(k,d)=>{try{const v=localStorage.getItem("pe_mst_"+k);return v==null?d:v;}catch(e){return d;}};
+const mstSave=(k,v)=>{try{localStorage.setItem("pe_mst_"+k,v);}catch(e){}};
+// var and function: updateActionState can run before this part of the script has.
+var mstBuilt=false, mstPatchKey=null, mstTimers=new Map();
+function mstOn(){return !!(PEDAL_ID&&PEDAL_ID.midistomp)&&!!midiOut&&midiOut.state!=="disconnected"&&!READ_ONLY;}
+// The pedal's MIDI CHANNEL: OMNI takes any, so channel 1 is sent then.
+const mstChannel=()=>Math.max(0,(+mstPref("channel","0")||1)-1);
+function mstSend(cc,v){
+  if(!mstOn())return;
+  send([0xb0|mstChannel(),cc,v&0x7f]);
+}
+// Sliders send at most every 40 ms while dragged, and always their last value.
+function mstSendSoon(cc,v){
+  const t=mstTimers.get(cc);
+  if(t){t.v=v;return;}
+  mstSend(cc,v);
+  const entry={v};
+  entry.timer=setTimeout(function again(){
+    if(entry.v!==entry.sent&&entry.v!==undefined){mstSend(cc,entry.v);entry.sent=entry.v;entry.timer=setTimeout(again,40);}
+    else mstTimers.delete(cc);
+  },40);
+  entry.sent=v;mstTimers.set(cc,entry);
+}
+function mstTap(){
+  if(!mstOn())return;
+  send([0xb0|mstChannel(),82,127]);send([0xb0|mstChannel(),82,0]);
+}
+function mstModeOptions(sel){
+  const stereo=mstPref("input","mono")==="stereo", keep=sel.value;
+  sel.textContent="";
+  const none=document.createElement("option");none.value="";none.textContent="—";none.disabled=true;sel.appendChild(none);
+  MST_MODES.slice(0,stereo?4:2).forEach((m,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=m;sel.appendChild(o);});
+  sel.value=[...sel.options].some(o=>o.value===keep)?keep:"";
+}
+function mstBuild(){
+  const box=$("mstRouting");if(!box||mstBuilt)return;mstBuilt=true;
+  const head=document.createElement("div");head.className="mst-head";
+  const h=document.createElement("h2");h.id="mstTitle";h.textContent="Routing · MIDISTOMP";
+  const note=document.createElement("p");note.className="hint";
+  note.textContent="The pedal can’t report its routing over USB yet, so each control shows — until you move it here. Store the patch to keep the routing.";
+  head.append(h,note);
+  const setup=document.createElement("div");setup.className="mst-setup";
+  const pick=(label,key,choices,dflt,title,onchange)=>{
+    const l=document.createElement("label");l.title=title;l.append(label+" ");
+    const sel=document.createElement("select");
+    for(const [v,t] of choices){const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o);}
+    sel.value=mstPref(key,dflt);sel.onchange=()=>{mstSave(key,sel.value);if(onchange)onchange();};
+    l.appendChild(sel);setup.appendChild(l);
+  };
+  pick("Pedal INPUT","input",[["mono","Mono"],["stereo","Stereo"]],"mono",
+    "Set this as SETTINGS > INPUT is on the pedal: the routing Mode is scaled to the modes it offers (Split and Mono Serial need STEREO).",
+    ()=>{for(const sel of box.querySelectorAll("select[data-mode]"))mstModeOptions(sel);});
+  pick("MIDI channel","channel",[["0","Omni"],...Array.from({length:16},(_,i)=>[String(i+1),String(i+1)])],"0",
+    "Set this as SETTINGS > MIDI > MIDI CHANNEL is on the pedal.");
+  const groups=document.createElement("div");groups.className="mst-groups";
+  for(const [name,controls] of MST_GROUPS){
+    const g=document.createElement("div");g.className="mst-group";
+    const gh=document.createElement("h3");gh.textContent=name;g.appendChild(gh);
+    for(const c of controls){
+      const row=document.createElement("label");row.className="mst-row";if(c.hint)row.title=c.hint;
+      const name=document.createElement("span");name.textContent=c.label;
+      const out=document.createElement("output");out.textContent="—";
+      let input;
+      if(c.mode||c.options){
+        input=document.createElement("select");
+        if(c.mode){input.dataset.mode="1";mstModeOptions(input);}
+        else{
+          const none=document.createElement("option");none.value="";none.textContent="—";none.disabled=true;input.appendChild(none);
+          c.options.forEach((t,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=t;input.appendChild(o);});
+          input.value="";
+        }
+        input.onchange=()=>{
+          const t=+input.value, max=c.mode?(mstPref("input","mono")==="stereo"?3:1):c.max;
+          mstSend(c.cc,mstValue(t,max));
+        };
+        out.hidden=true;
+      }else{
+        input=document.createElement("input");input.type="range";input.min="0";input.max="127";
+        input.value=String(mstValue(c.pan?50:100,c.max));   // the defaults: centre, unity
+        input.oninput=()=>{
+          const v=+input.value, x=mstSetting(v,c.max);
+          out.textContent=c.pan?mstPan(x):String(x);out.classList.add("set");
+          mstSendSoon(c.cc,v);
+        };
+      }
+      input.dataset.cc=String(c.cc);
+      input.setAttribute("aria-label",name+" "+c.label);
+      row.append(name,input,out);g.appendChild(row);
+    }
+    groups.appendChild(g);
+  }
+  box.append(head,setup,groups);
+}
+// Back to — for every control: another patch, or a new connection.
+function mstForget(){
+  const box=$("mstRouting");if(!box)return;
+  for(const el of box.querySelectorAll("[data-cc]")){
+    if(el.tagName==="SELECT")el.value="";
+    const out=el.parentElement.querySelector("output");if(out){out.textContent="—";out.classList.remove("set");}
+  }
+}
+// Called from updateActionState: show the panel and tap tempo only with MIDISTOMP, and only usable when idle.
+function mstSync(active){
+  const on=mstOn();
+  if(on)mstBuild();
+  const box=$("mstRouting"),tap=$("tapTempo");
+  if(box)box.hidden=!on;
+  if(tap){tap.hidden=!on;tap.disabled=!!active;}
+  if(!on){if(mstPatchKey!==null){mstPatchKey=null;mstForget();}return;}
+  const key=(curProg==null?"?":curProg)+"|"+(patch?patch.name:"");
+  if(key!==mstPatchKey){mstForget();mstPatchKey=key;}
+  if(box)for(const el of box.querySelectorAll("select,input"))el.disabled=!!active;
+}
+$("tapTempo").onclick=()=>mstTap();
+document.addEventListener("keydown",e=>{
+  if(e.key!=="t"&&e.key!=="T")return;
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
+  const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+  const tap=$("tapTempo");if(!tap||tap.hidden||tap.disabled)return;
+  e.preventDefault();mstTap();
+});
 function setPedalTuner(on){
   if(!midiOut||READ_ONLY||DEVID!==0x61){banner("Connect an MS-70CDR first.");return;}
   send([0xb0,0x4a,on?127:0]);
@@ -3338,7 +3530,7 @@ async function fsRead(name,maxBlocks=256,onData){
   return out;
 }
 async function fsWrite(name,data){
-  fsHeads.delete(name.toUpperCase());
+  fsHeads.delete(name.toUpperCase());fsHeadsSave();
   for(const body of [[0x60,0x25,0,0,...fsName(name)],[0x60,0x05,0],[0x60,0x27],[0x60,0x24,...fsName(name)],
                      [0x60,0x20,0x01,0,0,0,0,0,0,0,0,0,...fsName(name)],[0x60,0x05,0]])
     if(!await fsAsk(body)){await fsClose();throw new Error("No reply from the pedal before writing "+name+"; nothing was written.");}
@@ -3356,7 +3548,7 @@ async function fsWrite(name,data){
   if(back.length!==data.length||back.some((b,i)=>b!==data[i]))throw new Error(name+" read back different from what was written.");
 }
 async function fsDelete(name){
-  fsHeads.delete(name.toUpperCase());
+  fsHeads.delete(name.toUpperCase());fsHeadsSave();
   await fsAsk([0x60,0x25,0,0,...fsName(name)]);await fsAsk([0x60,0x05,0]);await fsAsk([0x60,0x27]);
   await fsAsk([0x60,0x24,...fsName(name)]);await fsClose();
 }
@@ -3432,7 +3624,59 @@ function fsZoomOf(name,info){
 async function fsHead(f){
   const key=f.name.toUpperCase(),known=fsHeads.get(key);
   if(known&&known.size===f.size)return known.info;
-  const info=fsInfo(await fsRead(f.name,1));fsHeads.set(key,{size:f.size,info});return info;
+  // A header that doesn't read isn't kept: the next scan reads it again, rather than calling the file
+  // "another effect" until the page is reloaded.
+  const info=fsInfo(await fsRead(f.name,1));if(info){fsHeads.set(key,{size:f.size,info});fsHeadsSave();}return info;
+}
+/* ---------- which effects the pedal has, for the slot menus ----------------
+   Read after Connect: the pedal's file list and each effect file's ID. Once read,
+   a slot's menu lists only those effects (and whatever the slot already plays).
+   Zoom's own effects' headers are kept in this browser per model, by file name and
+   size, so a stock pedal's ~140 files are read once; this project's effects and
+   loader files are read on every connection, since a rebuild can keep the size. */
+let fsInstalled=null, fsHeadsFor=null;
+const fsHeadsKey=()=>"pe-fx-heads-v1:"+DEVID;
+const fsKeepHead=name=>/\.ZDL$/i.test(name)&&!fsMaybeOurs(name)&&!/^(NAM|C)\d/i.test(name);
+function fsHeadsLoad(){
+  if(fsHeadsFor===DEVID)return;
+  fsHeads.clear();fsHeadsFor=DEVID;
+  try{const o=JSON.parse(localStorage.getItem(fsHeadsKey())||"{}");
+    for(const [k,v] of Object.entries(o))if(fsKeepHead(k)&&v&&v.info&&typeof v.size==="number")fsHeads.set(k,v);}catch(e){}
+}
+function fsHeadsSave(){
+  if(fsHeadsFor!==DEVID)return;
+  try{localStorage.setItem(fsHeadsKey(),JSON.stringify(Object.fromEntries([...fsHeads].filter(([k])=>fsKeepHead(k)))));}catch(e){}
+}
+// The effect ID a patch stores for a file's group and effect number (as in DB).
+const fsPatchId=info=>(((info.fxid&63)<<17)|(((info.fxid>>6)&1)<<30)|(((info.fxid>>7)&7)<<8)|(info.gid<<1))>>>0;
+// Every .ZDL file's header is known (or unreadable): note what is installed and redraw the menus.
+function fsSetInstalled(files){
+  for(const f of files)if(f.info===undefined){const k=fsHeads.get(f.name.toUpperCase());if(k&&k.size===f.size)f.info=k.info;}
+  if(files.some(f=>/\.ZDL$/i.test(f.name)&&f.info===undefined))return false;
+  fsInstalled=new Set(files.filter(f=>f.info).map(f=>fsPatchId(f.info)));
+  if(patch)render();
+  return true;
+}
+async function fsReadInstalled(){
+  fsInstalled=null;                          // a new connection: every effect until this pedal is read
+  if(!midiOut||DEVID!==0x61)return;
+  busy=true;busySince=performance.now();
+  try{
+    await fsLoadIndex();fsHeadsLoad();
+    const files=await fsList();
+    const rest=files.filter(f=>{if(!/\.ZDL$/i.test(f.name))return false;const k=fsHeads.get(f.name.toUpperCase());return !(k&&k.size===f.size);});
+    if(rest.length>10)banner(`Reading which effects are on the pedal (${rest.length} files, about ${Math.ceil(rest.length*0.7)} s). This browser keeps Zoom's, so next time is quick.`);
+    for(const [i,f] of rest.entries()){
+      if(actionCancelled)return;
+      if(i%10===0)log(`effects on the pedal: reading ${i+1} of ${rest.length}…`);
+      f.info=await fsHead(f);
+    }
+    if(fsSetInstalled(files)){
+      log(`effects on the pedal: ${fsInstalled.size}; the slot menus list only these`);
+      if(rest.length>10)banner(`${fsInstalled.size} effects on the pedal. The slot menus now list only these.`);
+    }
+  }catch(e){ log("effects on the pedal: not read ("+(e.message||e)+"); the slot menus list every effect","warn"); }
+  finally{ busy=false; }
 }
 // Every effect's ID, for the clash check before a new install.
 // `say`: where the progress shows (the panel the user is in).
@@ -3522,6 +3766,7 @@ async function fsScan_(){
   let free=null;
   if(usage){const d=usage.slice(1);if(d[3]===0x60&&d[4]===0x04)free=d[15]+d[16]*128+d[17]*16384+d[18]*2097152+d[19]*268435456;}
   fsFiles={files,free};
+  if(DEVID===0x61){fsHeadsLoad();fsSetInstalled(files);}
   fsRender();fsRenderNam();fxCheckRender();
   if(fsStock){await fsStockHeads();fsRenderStock();}
   if(fsZoomShown)await fsZoomRead();

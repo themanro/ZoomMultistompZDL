@@ -92,6 +92,22 @@
   #emptyEditor h2{margin:0 0 6px;font-size:18px}
   #emptyEditor p{margin:0;color:var(--muted)}
   #slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  /* MIDISTOMP routing panel (patch_editor.html builds it; shown only with MIDISTOMP) */
+  .mst{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px}
+  .mst-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap}
+  .mst-head h2{margin:0;font-size:12px;font-family:var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--text-secondary)}
+  .mst-head .hint{margin:0;max-width:72ch}
+  .mst-setup{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+  .mst-setup select{margin-left:6px;color:var(--text)}
+  .mst-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+  .mst-group{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .mst-group h3{margin:0 0 2px;font-size:11px;font-family:var(--mono);letter-spacing:1.5px;color:var(--faint)}
+  .mst-row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.6em;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary)}
+  .mst-row input[type=range]{width:100%;min-width:0;accent-color:var(--accent)}
+  .mst-row select{width:100%;min-width:0;padding-top:4px;padding-bottom:4px}
+  .mst-row output{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--faint)}
+  .mst-row output.set{color:var(--text)}
+  .mst-row select{grid-column:2/4}
   .slot{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;min-width:0;transition:border-color .15s}
   .slot.on{border-color:var(--accent-line)}
   .slot h3{display:flex;align-items:center;gap:8px;margin:0;font-size:11px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--faint)}
@@ -316,7 +332,7 @@ function arrange(){
   if($("operationStatus"))chainbar.appendChild($("operationStatus"));
   const perf=document.querySelector('[aria-label="Pedal performance controls"]');if(perf)chainbar.appendChild(perf);
   m.appendChild(chainbar);
-  for(const id of ["emptyEditor","slots"])if($(id))m.appendChild($(id));
+  for(const id of ["emptyEditor","slots","mstRouting"])if($(id))m.appendChild($(id));   // the routing panel: MIDISTOMP only
 
   // The rest (dialogs, drawers, log, notification bar) stays where the editor put it.
   const pe=$("pe");pe.hidden=false;
