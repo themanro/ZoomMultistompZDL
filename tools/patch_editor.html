@@ -1365,9 +1365,10 @@ async function connect(){
     // Then everything else, so one Connect fills the editor: the effects on the pedal (quiet), then all 50
     // patches. Reading a stored patch means a program change to it, so the pedal plays each one for a moment:
     // the dialog says to turn the amp down first.
-    if(DEVID===0x61){ loaderStep("effects","active"); await midiAction(fsReadInstalled)(); }
+    // Connect already holds the MIDI lock (midiAction(connect)): call these directly, or midiAction refuses them.
+    if(DEVID===0x61){ loaderStep("effects","active"); await fsReadInstalled(); }
     loaderStep("effects",fsInstalled?"done":DEVID===0x61?"fail":"skip",fsInstalled?fsInstalled.size+" effects":DEVID===0x61?"not read":"not on this model");
-    if(patch||g1){ loaderStep("bank","active"); await midiAction(readAll)(); }
+    if(patch||g1){ loaderStep("bank","active"); await readAll(); }
     const n=library.filter(Boolean).length;
     loaderStep("bank",n?"done":"fail",n?n+" of 50":"not read");
     await loaderClose(PEDAL_ID?"Ready":"Connected, but the pedal didn't say who it is");
@@ -3563,7 +3564,8 @@ function mstBindDrag(svg){
     const s=+chip.dataset.slot, p=mstSvgPoint(svg,ev), pos=mstGeom.pos[s];
     mstDrag={s,chip,dx:p.x-pos.x,dy:p.y-(pos.y-MST_CHIP.h/2),from:mstZones[s],moved:false};
     chip.setPointerCapture(ev.pointerId);chip.classList.add("dragging");
-    for(const r of svg.querySelectorAll(".mst-lane"))r.classList.toggle("ok",+r.dataset.zone!==mstDrag.from&&mstCanMove(mstZones,s,+r.dataset.zone,mstEmpty()));
+    // Every other lane takes it: one that keeps slot order moves only the lane, another reorders the effects.
+    for(const r of svg.querySelectorAll(".mst-lane"))r.classList.toggle("ok",+r.dataset.zone!==mstDrag.from);
     ev.preventDefault();
   });
   svg.addEventListener("pointermove",ev=>{
@@ -3605,29 +3607,59 @@ function mstCanEdit(say=true){
 }
 // Move slot s to zone z: the dump with only that slot's two bits changed, written to the edit buffer,
 // then read back to check. Store keeps it, as on the pedal.
+// Where every slot goes when slot s moves to zone z and the lanes must stay in slot order: the effects sorted
+// by zone, keeping their order otherwise; the moved one goes last in a lower lane, first in a higher one.
+// Empty slots go after the effects. Returns {order: old slot for each new slot, zones} (order[k] = old index).
+function mstReorder(zones,s,z,empty){
+  const fx=[];for(let i=0;i<6;i++)if(!empty[i])fx.push(i);
+  const zoneOf=i=>i===s?z:zones[i], up=z>zones[s];
+  const sorted=fx.map((i,k)=>({i,k})).sort((p,q)=>{
+    const zp=zoneOf(p.i),zq=zoneOf(q.i);if(zp!==zq)return zp-zq;
+    if(p.i===s)return up?-1:1; if(q.i===s)return up?1:-1;
+    return p.k-q.k;
+  }).map(x=>x.i);
+  const order=[...sorted,...[0,1,2,3,4,5].filter(i=>empty[i])];
+  const last=sorted.length?zoneOf(sorted[sorted.length-1]):0;
+  return {order,zones:order.map(i=>empty[i]?last:zoneOf(i))};
+}
+// Move slot s to zone z. Within slot order, only its two zone bits change. Otherwise the effects are reordered
+// as well (mstReorder), which changes the patch's effect order: MIDISTOMP then loads this patch's Mode, Send,
+// levels and Crossfade as defaults (they're matched by effect order and name), so those set here are sent again.
 async function mstMove(s,z,{focus=false}={}){
   if(!mstZones||!rawFromPedal||!patch){mstDraw();return;}
-  const empty=mstEmpty();
-  if(!mstCanMove(mstZones,s,z,empty)){
-    banner(`Slot ${s+1} can't go to ${MST_ZONES[z]} from where it is: MIDISTOMP keeps each lane's effects next to each other, in slot order. Move the effect at the edge of its lane, or reorder the slots first.`);
-    mstDraw();return;
-  }
+  const empty=mstEmpty(), inOrder=mstCanMove(mstZones,s,z,empty);
   if(hasLocalEdits&&editPatchGeneration===patchGeneration){banner("Apply or discard your edits first: moving an effect writes the patch the pedal is playing.");mstDraw();return;}
+  const name=k=>mstChipName(k).name;
+  let plan=null;
+  if(!inOrder){
+    plan=mstReorder(mstZones,s,z,empty);
+    const lost=MST_R50.filter(k=>!mstKnown[k]).map(k=>MST[k].label);
+    if(lost.length&&!confirm(`Moving ${name(s)} to ${MST_ZONES[z]} changes the order of the effects in the patch, so each lane keeps its effects together. MIDISTOMP then resets this patch's mixer (Mode, Send, levels, Crossfade) to its defaults, except what you've set here, which is sent again.\n\nMove it?`)){mstDraw();return;}
+  }
   await midiAction(async()=>{
     busy=true;busySince=performance.now();
-    const zones=mstMoveZones(mstZones,s,z,empty);
-    const d=mstToDump(rawFromPedal,zones,mstVal); d[3]=DEVID;
+    let d, at=s;
+    if(plan){
+      // Reorder the effects and their write-only bits as slotSwap does, one swap at a time, then the zones.
+      let raw=rawFromPedal.slice(); const fx=patch.fx.slice(), cur=[0,1,2,3,4,5];
+      for(let k=0;k<6;k++){const j=cur.indexOf(plan.order[k]);if(j!==k){[fx[k],fx[j]]=[fx[j],fx[k]];[cur[k],cur[j]]=[cur[j],cur[k]];raw=swapNZBits(raw,k,j);}}
+      const p={...patch,fx};
+      const curfxOld=patch.curfx|0; p.curfx=Math.max(0,plan.order.indexOf(curfxOld));
+      d=mstToDump(encodePatch(p,raw),plan.zones,mstVal);at=plan.order.indexOf(s);
+    }else d=mstToDump(rawFromPedal,mstMoveZones(mstZones,s,z,empty),mstVal);
+    d[3]=DEVID;
     send(zx([0x50]));await sleep(20);
     send(d);await sleep(160);
-    mstReplay();await sleep(40);
     busy=false;
     await reread();
+    if(plan)await replayParams([0,1,2,3,4,5],"after moving an effect to another lane");
+    mstReplay();
     const got=mstFromDump(rawFromPedal);
-    if(got&&got.zones[s]===z)log(`routing: slot ${s+1} → ${MST_ZONES[z]}`);
-    else banner(`The pedal kept slot ${s+1} in ${got?MST_ZONES[got.zones[s]]:"its lane"}. Move it on the pedal (Effect Chain) instead, and tell us which firmware this is.`);
+    if(got&&got.zones[at]===z)log(`routing: ${name(at)} → ${MST_ZONES[z]}${plan?" (effects reordered)":""}`);
+    else banner(`The pedal kept that effect in ${got?MST_ZONES[got.zones[at]]:"its lane"}. Move it on the pedal (Effect Chain) instead, and tell us which firmware this is.`);
   })();
   mstSync();
-  if(focus){const c=document.querySelector(`#mstSvg .mst-chip[data-slot="${s}"]`);if(c)c.focus();}
+  if(focus){const c=document.querySelector(`#mstSvg .mst-chip[data-slot="${plan?plan.order.indexOf(s):s}"]`);if(c)c.focus();}
 }
 
 /* ---- the panel ---- */

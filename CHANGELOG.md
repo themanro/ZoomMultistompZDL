@@ -7,6 +7,12 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **Connect reads the effects and patches again:** both reads were turned away by
+  the MIDI lock Connect already holds, so Connect stopped after the current patch.
+- **Drag any effect to any lane:** a move that would break slot order (an effect
+  into Pre while an earlier one sits in a bus) reorders the effects so each lane
+  keeps its effects together, after asking, since MIDISTOMP then resets the
+  patch's Mode, Send, levels and Crossfade except those set here.
 - **G1on patches list by name (#13):** its 134-byte patches unpack to five 18-byte
   slots, settings and the name at 101-110, read off the reporter's dumps. Connect
   and Read all now show the G1on's 50 patch names (read-only); its effects aren't

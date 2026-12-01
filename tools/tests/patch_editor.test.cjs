@@ -538,3 +538,35 @@ test('G1on patches (issue #13): the name comes out of the 134-byte dump',()=>{
  assert.equal(c.g1Unpack(anti).length,112);
  assert.equal(c.g1Name(anti.slice(0,133)),null);assert.equal(c.g1Name(null),null);
 });
+test('Connect reads the effects and all fifty patches itself, inside its own MIDI lock',async()=>{
+ let effects=0,bank=0,refused=0;
+ const el={textContent:'',value:'',hidden:false,classList:{toggle(){},add(){},remove(){}},querySelector:()=>null,setAttribute(){},appendChild(){}};
+ const out={name:'ZOOM MS Series',state:'connected',connection:'open',send(){}};
+ const inp={name:'ZOOM MS Series',state:'connected',connection:'open',open:async()=>{}};
+ const c=context({navigator:{requestMIDIAccess:async()=>({inputs:new Map([['i',inp]]),outputs:new Map([['o',out]])})},
+  $:()=>el,refreshCtrlInputs(){},bindCtrlInput(){},log(){},onMidi(){},fwCheck(){},updateActionState(){},fwLabel:()=>'',
+  send(m){if(m[0]===0xf0&&m[1]===0x7e)c.PEDAL_ID={id:0x61,model:'MS-70CDR',fw:'2.10'};},
+  reread:async()=>{c.patch={name:'P'};},fsReadInstalled:async()=>{effects++;c.fsInstalled=new Set([1]);},
+  readAll:async()=>{bank++;c.library[0]={name:'P'};},banner:t=>{if(/in progress/.test(t))refused++;},
+  loaderOpen(){},loaderStep(){},loaderClose:async()=>{},cancelDump(){},sleep:async()=>{},
+  PEDAL_ID:null,patch:null,DEVID:0x61,library:[],fsInstalled:null,nextSend:0,quietApply:false,autoApplyPending:false,connecting:false});
+ vm.runInContext(fn('midiAction')+'\n'+fn('connect')+';globalThis.go=midiAction(connect);',c);
+ await c.go();
+ assert.equal(refused,0);assert.equal(effects,1);assert.equal(bank,1);
+});
+test('MIDISTOMP routing: a move that would break slot order reorders the effects instead',()=>{
+ const c=context();vm.runInContext(fn('mstReorder')+';this.api={mstReorder};',c);const {mstReorder}=c.api;
+ const empty=[false,false,true,true,true,true];
+ // Deform (1) in A, Cloud (2) in B; Cloud to Pre: Cloud first, then Deform, still in A.
+ let r=mstReorder([1,2,2,2,2,2],1,0,empty);
+ assert.deepEqual(Array.from(r.order),[1,0,2,3,4,5]);assert.deepEqual(Array.from(r.zones.slice(0,2)),[0,1]);
+ // Three effects all in Pre; the first to Post goes last.
+ r=mstReorder([0,0,0,0,0,0],0,3,[false,false,false,true,true,true]);
+ assert.deepEqual(Array.from(r.order),[1,2,0,3,4,5]);assert.deepEqual(Array.from(r.zones.slice(0,3)),[0,0,3]);
+ // Pre, A, B, Post: the Post one back to A arrives at A's end, the side it came from.
+ r=mstReorder([0,1,2,3,3,3],3,1,[false,false,false,false,true,true]);
+ assert.deepEqual(Array.from(r.order),[0,1,3,2,4,5]);assert.deepEqual(Array.from(r.zones.slice(0,4)),[0,1,1,2]);
+ // Zones come out in slot order every time.
+ for(const zs of [[1,2,2,2,2,2],[0,1,2,3,3,3],[2,2,0,0,0,0]])for(let s=0;s<3;s++)for(let z=0;z<4;z++){
+  const q=mstReorder(zs,s,z,[false,false,false,true,true,true]).zones.slice(0,3);for(let k=1;k<3;k++)assert(q[k]>=q[k-1],JSON.stringify([zs,s,z,q]));}
+});
