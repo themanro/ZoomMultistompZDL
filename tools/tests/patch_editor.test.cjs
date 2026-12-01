@@ -528,3 +528,13 @@ test('program changes follow MIDISTOMP’s PROG CH START NO.: PC 1 loads patch 1
  assert.deepEqual(Array.from(c.pcMessage(0)),[0xc2,1]);assert.deepEqual(Array.from(c.pcMessage(49)),[0xc2,50]);
  start='0';assert.deepEqual(Array.from(c.pcMessage(0)),[0xc2,0]);
 });
+test('G1on patches (issue #13): the name comes out of the 134-byte dump',()=>{
+ const c=context();vm.runInContext(fn('g1Unpack')+'\n'+fn('g1Name'),c);
+ const hex=h=>h.split(' ').map(x=>parseInt(x,16));
+ // Two of the reporter's dumps (G1on 1.21, 1 December 2026).
+ const anti=hex('F0 52 00 63 28 48 21 00 00 42 04 00 00 00 64 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 64 00 00 00 00 00 00 00 00 00 00 41 6E 74 69 00 4E 6F 69 73 65 20 00 F7');
+ const vib=hex('F0 52 00 63 28 0A 6B 00 00 02 09 70 00 10 06 00 00 0C 00 00 00 00 00 00 00 00 01 02 00 52 4C 0F 70 00 48 60 00 00 0F 00 00 00 00 00 00 20 00 21 00 00 42 03 08 00 00 64 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 00 64 00 00 00 00 00 00 00 00 00 01 56 69 62 72 00 61 74 6F 20 20 20 00 F7');
+ assert.equal(anti.length,134);assert.equal(c.g1Name(anti),'AntiNoise');assert.equal(c.g1Name(vib),'Vibrato');
+ assert.equal(c.g1Unpack(anti).length,112);
+ assert.equal(c.g1Name(anti.slice(0,133)),null);assert.equal(c.g1Name(null),null);
+});

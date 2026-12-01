@@ -1360,13 +1360,14 @@ async function connect(){
     loaderStep("patch","active");
     connecting=true;
     try{ await reread(); } finally{ connecting=false; }
-    loaderStep("patch",patch?"done":"fail",patch?patch.name:"no reply");
+    const g1=!patch&&g1Name(lastBadBytes);
+    loaderStep("patch",patch||g1?"done":"fail",patch?patch.name:g1?g1+" · effects not mapped yet":"no reply");
     // Then everything else, so one Connect fills the editor: the effects on the pedal (quiet), then all 50
     // patches. Reading a stored patch means a program change to it, so the pedal plays each one for a moment:
     // the dialog says to turn the amp down first.
     if(DEVID===0x61){ loaderStep("effects","active"); await midiAction(fsReadInstalled)(); }
     loaderStep("effects",fsInstalled?"done":DEVID===0x61?"fail":"skip",fsInstalled?fsInstalled.size+" effects":DEVID===0x61?"not read":"not on this model");
-    if(patch){ loaderStep("bank","active"); await midiAction(readAll)(); }
+    if(patch||g1){ loaderStep("bank","active"); await midiAction(readAll)(); }
     const n=library.filter(Boolean).length;
     loaderStep("bank",n?"done":"fail",n?n+" of 50":"not read");
     await loaderClose(PEDAL_ID?"Ready":"Connected, but the pedal didn't say who it is");
@@ -1392,6 +1393,7 @@ async function reread(){                        // explicit: await the dump and 
     lastMaterializedProg = curProg;
     replayParams([0,1,2], `on re-read of patch ${progLabel()}`);
     banner("Re-read \u201c"+patch.name+"\u201d from the pedal \u2014 PE now matches the hardware."); }
+  else if(lastBadDump&&g1Name(lastBadBytes)!=null) banner("This pedal is playing \u201c"+g1Name(lastBadBytes)+"\u201d. Its patches list by name, but their effects aren\u2019t mapped for this model yet, so they can\u2019t be shown or edited (issue #13).");
   else if(lastBadDump) banner("The pedal sent its patch ("+lastBadDump+" bytes), but this editor reads only the MS-70CDR's 146-byte patches, so it can't show it yet. Click Copy diag (in Diagnostics) and post it in an issue: that dump is what's needed to map this pedal.");
   else log("re-read: NO dump. MIDI msgs received since connect = "+rxCount
            +(rxCount===0?" (0 = we're not receiving — wrong IN port, or Effect Manager has the port)"
@@ -1921,6 +1923,19 @@ function storeTo(slotNum){
 // already on -- redundant at best, and if the pedal treats it as a reload it
 // throws away the buffer the PREVIOUS apply just wrote. That is why successive
 // applies appeared to reset each other's values.
+// The G1on's patch (device 0x63, firmware 1.21; issue #13): 134 bytes, its 128 data bytes packed 7 in 8
+// (each group's first byte holds the next seven's top bits, lowest first) into 112: five 18-byte slots,
+// settings at 90-100, then the name at 101-110. Read off 16 of its dumps (1 December 2026). Its effect IDs
+// don't sit where the MS-70CDR's do and aren't mapped yet, so these patches list by name only.
+function g1Unpack(raw){
+  const u=[];
+  for(let i=5;i<133;i+=8){const h=raw[i];for(let j=1;j<8;j++)u.push(raw[i+j]|((h>>(j-1))&1)<<7);}
+  return u;
+}
+function g1Name(raw){
+  if(!raw||raw.length!==134||raw[0]!==0xf0||raw[4]!==0x28)return null;
+  return String.fromCharCode(...g1Unpack(raw).slice(101,111).map(c=>c>=0x20&&c<0x7f?c:0x20)).replace(/ +$/,"");
+}
 async function readCurrent(settle,timeout){
   send(zx([0x50]));
   const d=await awaitDump(timeout);
@@ -1951,9 +1966,11 @@ async function readAll(){
     loaderProgress("bank",i,50);
     const d=await readOnce(i,45,900);
     libraryRaw[i]=d; library[i]=d?decodePatch(d):null; noteSeenIds(d);
+    const g1=!d&&g1Name(badBank[i]);          // a G1on patch: its name, effects not mapped yet
+    if(g1!=null&&g1!==false)library[i]={...emptyPatch(),name:g1,unmapped:true};
     renderLibrary();                          // progressive fill
-    loaderProgress("bank",i+1,50,d?decodePatch(d).name:"no reply");
-    if(!d) miss.push(i);
+    loaderProgress("bank",i+1,50,library[i]?library[i].name:"no reply");
+    if(!library[i]) miss.push(i);
   }
   // Retry the no-shows -- but only if SOME patch answered. If none did, the pedal
   // does not implement 0x29 as a 146-byte dump at all, and retrying all fifty
@@ -2397,6 +2414,7 @@ function renderLibrary(){
     const num=document.createElement("span");num.className="num";num.textContent=(i+1);
     const nm=document.createElement("span");nm.className="nm";
     nm.textContent=p?(p.name||"(unnamed)"):"…";
+    if(p&&p.unmapped)nm.title="Name read from the pedal; its effects aren't mapped for this model yet (read-only).";
     nm.tabIndex=0;nm.setAttribute("role","button");nm.setAttribute("aria-label",`Load patch ${i+1}: ${p?p.name:"unread"}`);
     nm.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();nm.click();}};
     nm.onclick=midiAction(async()=>{ if(!midiOut){banner("Connect MIDI first.");return;} await waitIdle(2500); curProg=i;

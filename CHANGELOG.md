@@ -7,6 +7,10 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **G1on patches list by name (#13):** its 134-byte patches unpack to five 18-byte
+  slots, settings and the name at 101-110, read off the reporter's dumps. Connect
+  and Read all now show the G1on's 50 patch names (read-only); its effects aren't
+  mapped yet, because their IDs aren't stored where the MS-70CDR's are.
 - **Connect loads everything:** one click identifies the pedal, reads the patch it
   plays, the effects on it and all 50 patches, behind a loading screen drawn like
   the effects' own (a hatched tide that fills as it goes, a tick per patch, a box
