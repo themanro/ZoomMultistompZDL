@@ -7,6 +7,12 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **Routing drags land where you drop:** a block dropped between two others goes
+  there, in its own lane or another; moving no longer waits for edits to be
+  applied (the move writes the patch as shown, as Apply would).
+- **A glow under each effect screen** in the new editor, tinted by the kind of
+  effect, as on Modwerk's module previews; a faint one behind the routing
+  diagram and the Connect screen too.
 - **G1on patches show their effects (#13):** read-only, with each slot's effect,
   on/off and knob values. The G1on stores the effect number in the slot's first
   bytes and the group three bytes later, with the knobs one bit later than the

@@ -590,3 +590,14 @@ test('G1on patches (issue #13): effects and knobs decode as the reporter’s sin
   for(let s=1;s<6;s++)assert.equal(p.fx[s][1],0);
  }
 });
+test('MIDISTOMP routing: a drop places the effect at that spot in the lane',()=>{
+ const c=context();vm.runInContext(fn('mstPlace')+';this.api={mstPlace};',c);const {mstPlace}=c.api;
+ const e3=[false,false,false,true,true,true];
+ // Three effects in Pre: drag the first between the other two, then to the end.
+ assert.deepEqual(Array.from(mstPlace([0,0,0,0,0,0],0,0,1,e3).order),[1,0,2,3,4,5]);
+ assert.deepEqual(Array.from(mstPlace([0,0,0,0,0,0],0,0,9,e3).order),[1,2,0,3,4,5]);
+ // Deform (Pre) into A ahead of Cloud: order kept, Deform's lane changes.
+ let r=mstPlace([0,1,2,0,0,0],0,1,0,e3);assert.deepEqual(Array.from(r.order),[0,1,2,3,4,5]);assert.deepEqual(Array.from(r.zones.slice(0,3)),[1,1,2]);
+ // Into B after the B effect: goes last.
+ r=mstPlace([0,1,2,0,0,0],0,2,1,e3);assert.deepEqual(Array.from(r.order),[1,2,0,3,4,5]);assert.deepEqual(Array.from(r.zones.slice(0,3)),[1,2,2]);
+});

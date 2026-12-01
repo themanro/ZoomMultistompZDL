@@ -93,7 +93,7 @@
   #emptyEditor p{margin:0;color:var(--muted)}
   #slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
   /* Connect: the loading screen (patch_editor.html's connectDialog) */
-  .connect-dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);padding:18px 20px 16px;width:min(460px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .connect-dialog{border:1px solid var(--line);border-radius:14px;background:radial-gradient(at 60% 0%,rgb(181 160 255 / .1),transparent 70%),var(--surface);color:var(--text);padding:18px 20px 16px;width:min(460px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(0,0,0,.5)}
   .connect-dialog::backdrop{background:rgba(10,10,12,.6);backdrop-filter:blur(3px)}
   .connect-dialog canvas{display:block;width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:var(--screen-bg);border-radius:8px;border:1px solid var(--line)}
   .connect-dialog h2{margin:16px 0 10px;font-size:15px;font-weight:600}
@@ -120,7 +120,8 @@
   .mst-setup{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mst-muted)}
   .mst-setup label{display:flex;align-items:center;gap:6px}
   .mst-setup select{padding-top:2px;padding-bottom:2px;font-size:12px}
-  .mst-diagram{overflow-x:auto;overscroll-behavior-x:contain;margin:0 -4px;padding:4px}
+  .mst-diagram{overflow-x:auto;overscroll-behavior-x:contain;margin:0 -4px;padding:4px;border-radius:10px;
+    background:radial-gradient(at 60% 100%,rgb(181 160 255 / .08),transparent 75%)}
   .mst-diagram svg{display:block;font-family:var(--mst-font);touch-action:none;user-select:none}
   .mst-lane{fill:var(--mst-lane);stroke:transparent;stroke-width:1.5;transition:fill .15s,stroke .15s}
   .mst-lane.ok{stroke:var(--mst-line);stroke-dasharray:4 4}
@@ -178,6 +179,10 @@
   .slot>select{width:100%;font-weight:600;background-color:var(--field)}
   .slot canvas.cover{width:100%;height:auto;aspect-ratio:2/1;image-rendering:pixelated;border-radius:6px;border:1px solid var(--line);background:var(--screen-bg)}
   .slot .fxview{margin:0;position:relative}
+  /* A soft glow rising from the bottom of each screen, in the effect's colour (fxGlow), as on Modwerk's module
+     previews. Painted over the canvas, under the buttons. */
+  .slot .fxview::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(at 60% 100%,rgb(var(--glow,181 160 255) / .16),transparent 75%)}
   .fxview[data-mode=anim] canvas.cover,.fxview[data-mode=screen] canvas.fxvis{display:none}
   .slot .fxview .fxswap,.slot .fxview .fxplay{position:absolute}
   .fxview[data-mode=screen] .fxplay{display:none}

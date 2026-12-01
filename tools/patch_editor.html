@@ -2600,6 +2600,15 @@ function fxViewMode(set){
   try{ if(set)localStorage.setItem("pe_fxview",set); return localStorage.getItem("pe_fxview")||"anim"; }
   catch(e){ return set||"anim"; }
 }
+// The colour of the glow under an effect's screen in the new editor (editor.html), as Modwerk tints each
+// module's preview: by the kind of effect, as "r g b".
+function fxGlow(e){
+  const c=e&&e.category;
+  if(c==="Modulation"||c==="SFX"||c==="Pedal")return "121 181 248";
+  if(c==="Dynamics"||c==="Filter")return "74 222 128";
+  if(c==="Drive"||c==="Amp"||/^gid/.test(c||""))return "240 185 94";
+  return "181 160 255";
+}
 function drawCover(cv,b64){
   const ctx=cv.getContext("2d");
   ctx.fillStyle=tok("--screen-bg","#101218"); ctx.fillRect(0,0,128,64);
@@ -2912,6 +2921,7 @@ function render(){
       // The effect's animation (fx_visuals.js: it follows the knobs) or the
       // pedal's still screen; one choice for every slot, remembered.
       const box=document.createElement("div");box.className="fxview";box.dataset.mode=fxViewMode();
+      box.style.setProperty("--glow",fxGlow(e));        // the new editor's glow under the screen
       const cv=document.createElement("canvas");
       cv.className="cover"; cv.width=128; cv.height=64;
       cv.style.cursor="pointer";
@@ -3601,7 +3611,11 @@ function mstBindDrag(svg){
     if(!mstDrag)return;
     const d=mstDrag;mstDrag=null;
     const p=mstSvgPoint(svg,ev), z=d.moved?mstZoneAt(p.x,p.y):d.from;
-    if(z!=null&&z!==d.from)mstMove(d.s,z);else mstDraw();
+    if(z==null||!d.moved){mstDraw();return;}
+    // Before the first chip of that lane whose middle is right of the drop.
+    const others=(mstGeom.by[z]||[]).filter(i=>i!==d.s), mid=i=>mstGeom.pos[i].x+mstGeom.cw/2;
+    const pos=others.filter(i=>mid(i)<p.x).length;
+    mstMove(d.s,z,{pos});
   };
   svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",()=>{mstDrag=null;mstDraw();});
   svg.addEventListener("click",ev=>{
@@ -3644,17 +3658,30 @@ function mstReorder(zones,s,z,empty){
   const last=sorted.length?zoneOf(sorted[sorted.length-1]):0;
   return {order,zones:order.map(i=>empty[i]?last:zoneOf(i))};
 }
+// Slot s dropped in zone z at position pos among that lane's other effects (0 = first; past the end = last):
+// the lanes' effects in order, Pre, A, B, Post, then the empty slots. Same shape as mstReorder.
+function mstPlace(zones,s,z,pos,empty){
+  const lanes=[[],[],[],[]];
+  for(let i=0;i<6;i++)if(!empty[i]&&i!==s)lanes[zones[i]&3].push(i);
+  lanes[z].splice(Math.max(0,Math.min(pos,lanes[z].length)),0,s);
+  const fx=lanes.flat(), order=[...fx,...[0,1,2,3,4,5].filter(i=>empty[i])];
+  const zoneOf=i=>i===s?z:zones[i], last=fx.length?zoneOf(fx[fx.length-1]):0;
+  return {order,zones:order.map(i=>empty[i]?last:zoneOf(i))};
+}
 // Move slot s to zone z. Within slot order, only its two zone bits change. Otherwise the effects are reordered
 // as well (mstReorder), which changes the patch's effect order: MIDISTOMP then loads this patch's Mode, Send,
 // levels and Crossfade as defaults (they're matched by effect order and name), so those set here are sent again.
-async function mstMove(s,z,{focus=false}={}){
+async function mstMove(s,z,{focus=false,pos=null}={}){
   if(!mstZones||!rawFromPedal||!patch){mstDraw();return;}
-  const empty=mstEmpty(), inOrder=mstCanMove(mstZones,s,z,empty);
-  if(hasLocalEdits&&editPatchGeneration===patchGeneration){banner("Apply or discard your edits first: moving an effect writes the patch the pedal is playing.");mstDraw();return;}
-  const name=k=>mstChipName(k).name;
-  let plan=null;
-  if(!inOrder){
-    plan=mstReorder(mstZones,s,z,empty);
+  const empty=mstEmpty(), name=k=>mstChipName(k).name;
+  // Where it lands: a drop position (pos) places it among that lane's effects; the arrow keys (no pos) keep
+  // slot order where they can, else reorder as little as possible (mstReorder).
+  let plan=pos==null?(mstCanMove(mstZones,s,z,empty)?null:mstReorder(mstZones,s,z,empty)):mstPlace(mstZones,s,z,pos,empty);
+  if(plan&&plan.order.every((o,k)=>o===k)){
+    if(plan.zones.every((q,k)=>empty[k]||q===mstZones[k])){mstDraw();return;}   // dropped where it was
+    plan=null;                                       // same order: only the lane changes
+  }
+  if(plan){
     const lost=MST_R50.filter(k=>!mstKnown[k]).map(k=>MST[k].label);
     if(lost.length&&!confirm(`Moving ${name(s)} to ${MST_ZONES[z]} changes the order of the effects in the patch, so each lane keeps its effects together. MIDISTOMP then resets this patch's mixer (Mode, Send, levels, Crossfade) to its defaults, except what you've set here, which is sent again.\n\nMove it?`)){mstDraw();return;}
   }
@@ -3668,13 +3695,15 @@ async function mstMove(s,z,{focus=false}={}){
       const p={...patch,fx};
       const curfxOld=patch.curfx|0; p.curfx=Math.max(0,plan.order.indexOf(curfxOld));
       d=mstToDump(encodePatch(p,raw),plan.zones,mstVal);at=plan.order.indexOf(s);
-    }else d=mstToDump(rawFromPedal,mstMoveZones(mstZones,s,z,empty),mstVal);
+    }else d=mstToDump(encodePatch(patch,rawFromPedal),mstMoveZones(mstZones,s,z,empty),mstVal);
+    // Edits not applied yet go with it, as Apply would write them: the move writes the patch the editor shows.
     d[3]=DEVID;
     send(zx([0x50]));await sleep(20);
     send(d);await sleep(160);
     busy=false;
+    dirty.clear();hasLocalEdits=false;
     await reread();
-    if(plan)await replayParams([0,1,2,3,4,5],"after moving an effect to another lane");
+    await replayParams([0,1,2,3,4,5],"after moving an effect in the routing");
     mstReplay();
     const got=mstFromDump(rawFromPedal);
     if(got&&got.zones[at]===z)log(`routing: ${name(at)} → ${MST_ZONES[z]}${plan?" (effects reordered)":""}`);
