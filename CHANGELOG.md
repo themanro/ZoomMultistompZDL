@@ -7,6 +7,13 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **G1on editing, experimental (#13):** click "Enable writes (experimental)" with
+  a G1on connected: the editor writes the current patch back unchanged, and
+  editing unlocks only if every byte comes back the same. Edits are written as
+  the G1on's own 134-byte patch (the format ToneLib sends; changing Gain 80 -> 81
+  gives the reporter's own dump byte for byte), and Save goes to the patch, then
+  writes it, as ToneLib does. Five slots. Clear all and Restore stay off on the
+  G1on for now. A read-only pedal no longer gets knob values replayed to it.
 - **Routing drags land where you drop:** a block dropped between two others goes
   there, in its own lane or another; moving no longer waits for edits to be
   applied (the move writes the patch as shown, as Apply would).

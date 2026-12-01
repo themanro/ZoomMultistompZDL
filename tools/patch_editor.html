@@ -850,6 +850,7 @@ function setBits(dat,bits,val){for(const b of bits){if(b[0]>=dat.length)continue
   else{let x=b[2]>=0?(val>>b[2]):(val<<-b[2]);dat[b[0]]=(dat[b[0]]&~b[1])|(x&b[1]);}}}
 
 function decodePatch(d){
+  if(d&&d.length===134)return g1Decode(d);   // a G1on's patch
   const p={name:"",fx:[],maxfx:0,curfx:0,dsp:0};
   // Map each name slot to a printable char, or a space if it's not printable —
   // never drop a byte (dropping shifts the whole name and reads as garbage).
@@ -870,6 +871,7 @@ function decodePatch(d){
 // effect on hardware. Always start from the last dump the PEDAL sent (`base`) so the
 // bytes we don't understand survive untouched, and only overwrite the known fields.
 function encodePatch(p, base){
+  if((p&&p.g1)||(base&&base.length===134)||(!base&&DEVID===0x63))return g1Encode(p,base);
   const d=(base&&base.length===146)?base.slice():EMPTY146.slice();
   const nm=(p.name||"").padEnd(10," ").slice(0,10);
   // Force 7-bit: a byte >0x7F is illegal in SysEx and corrupts the patch.
@@ -995,7 +997,7 @@ const PEDAL_MODELS={0x61:"MS-70CDR",0x58:"MS-50G",0x5f:"MS-60B"};
 // value in range -- so writes are offered on them, opt-in, behind a round-trip
 // test (enableSiblingWrites). Any later write the pedal doesn't keep locks
 // them again. Other unknown models stay read-only.
-const SIBLING_MODELS={0x58:"MS-50G",0x5f:"MS-60B"};
+const SIBLING_MODELS={0x58:"MS-50G",0x5f:"MS-60B",0x63:"G1on"};
 let WRITE_TRIAL=false;                  // true once a sibling passed the test
 let midiIn=null, midiOut=null, patch=null, rawPatch=null;
 // Pristine last dump AS THE PEDAL SENT IT. encodePatch() uses this as its base so the
@@ -1383,7 +1385,7 @@ async function reread(){                        // explicit: await the dump and 
   send(zx([0x50])); await sleep(20);            // edit-enable: the pedal only dumps patches in this mode
   lastBadDump=0;
   const d=await awaitDump(1300);
-  if(d){ dirty.clear(); rawPatch=d.slice(0,146); rawFromPedal=d.slice(0,146); patch=decodePatch(rawPatch); editModeActive=false; render();
+  if(d){ dirty.clear(); rawPatch=d.slice(0,patchLen()); rawFromPedal=d.slice(0,patchLen()); patch=decodePatch(rawPatch); editModeActive=false; render();
     log("re-read OK: "+patch.name);
     // EVERY patch switch in PE lands here, not in handleSysex's unsolicited-dump
     // branch: reread() awaits the dump, so handleSysex takes its `pendingDump`
@@ -1463,8 +1465,8 @@ function onMidi(ev){
 }
 function handleSysex(m){
   if(fsWaiter && m[1]===0x52 && m[3]===DEVID && m[4]===0x60){ fsWaiter(m); return; }
-  if(m[1]===0x52 && m[3]===DEVID && m[4]===0x28 && m.length===146){
-    const received=m.slice(0,146); noteSeenIds(received);
+  if(m[1]===0x52 && m[3]===DEVID && m[4]===0x28 && m.length===patchLen()){
+    const received=m.slice(0,patchLen()); noteSeenIds(received);
     if(pendingDump){
       const req=pendingDump; pendingDump=null; clearTimeout(req.t);
       req.res(req.generation===patchGeneration?received:null); return;
@@ -1474,7 +1476,7 @@ function handleSysex(m){
     // Only pair the encode base with the patch we actually DISPLAY. Setting it for
     // every dump would let a bank read leave the base pointing at patch #50 while
     // `patch` is #2 — writes would then splice PE's fields onto the wrong bytes.
-    rawFromPedal=m.slice(0,146);
+    rawFromPedal=m.slice(0,patchLen());
     editModeActive=false; focusedSlot=-1; offWarned={}; dirty.clear();
     reconcilePatch(decodePatch(rawPatch));
     log("patch received: "+patch.name);
@@ -1892,7 +1894,7 @@ let lastEditedSlot=null;              // so Apply can leave the pedal on the eff
 // you have never used in a patch will not appear) so it warns rather than blocks.
 const seenOnPedal=new Set();
 function noteSeenIds(raw){
-  if(!raw||raw.length!==146) return;
+  if(!raw||raw.length!==patchLen()) return;
   const p=decodePatch(raw);
   for(let s=0;s<6;s++){ const id=p.fx[s][1]>>>0; if(id) seenOnPedal.add(id); }
 }
@@ -1916,6 +1918,9 @@ function sendFullPatch(){
   log("patch sent ("+patch.name+")");
 }
 function storeTo(slotNum){
+  // The G1on stores a patch it is sent while on that patch (ToneLib: program change, then the 134-byte write,
+  // answered F0 52 00 63 00 00 F7; issue #13). It has no store command for the editor to send.
+  if(DEVID===0x63)return;
   send(zx([0x32,0x01,0x00,0x00,slotNum,0x00,0x00,0x00,0x00,0x00]));
 }
 // Reliable effect-TYPE reload: the MS-70CDR won't swap a slot's effect type from
@@ -1955,6 +1960,40 @@ function g1Decode(raw){
   }
   return p;
 }
+// The G1on packs its 112 bytes back the way g1Unpack reads them.
+function g1Pack(u){
+  const out=[];
+  for(let i=0;i<112;i+=7){const g=u.slice(i,i+7);let h=0;g.forEach((x,j)=>{if(x&0x80)h|=1<<(6-j);});out.push(h,...g.map(x=>x&0x7f));}
+  return out;
+}
+// A blank G1on patch (the reporter's patch 19, "Empty"): the base for an encode without a dump.
+const G1_EMPTY="F0 52 00 63 28 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 20 00 64 00 00 00 00 00 00 00 00 00 00 45 6D 70 74 00 79 20 20 20 20 20 00 F7".split(" ").map(x=>parseInt(x,16));
+// A G1on patch from the editor's shape (g1Decode's inverse). Every bit it doesn't model stays as in `base`
+// (the patch's own dump): only on/off, the effect, the knobs and the name are written. Five slots; a sixth
+// is ignored. ToneLib writes a G1on patch as exactly this 134-byte message (issue #13).
+function g1Encode(p,base){
+  const u=g1Unpack(base&&base.length===134?base:G1_EMPTY);
+  for(let s=0;s<5;s++){
+    const f=p.fx[s]||[0,0], o=18*s, id=f[1]>>>0;
+    const set=(a,w,v)=>{for(let k=0;k<w;k++){const n=a+k,byte=o+(n>>3),m=1<<(n&7);u[byte]=(v>>k)&1?u[byte]|m:u[byte]&~m;}};
+    // The DB's effect ID back to group and number (fsPatchId's inverse).
+    const gid=(id>>1)&31, fx=((id>>17)&63)|(((id>>30)&1)<<6)|(((id>>8)&7)<<7);
+    set(0,1,f[0]?1:0); set(1,7,fx&127); set(8,3,fx>>7); set(25,5,gid);
+    G1_KNOBS.forEach(([a,w],k)=>set(a,w,Math.max(0,Math.min((1<<w)-1,(f[k+2]|0)))));
+  }
+  const name=(p.name||"").replace(/[^\x20-\x7e]/g,"").slice(0,10).padEnd(10," ");
+  for(let k=0;k<10;k++)u[101+k]=name.charCodeAt(k);
+  u[111]=0;
+  return [0xf0,0x52,0,base&&base.length===134?base[3]:0x63,0x28,...g1Pack(u),0xf7];
+}
+// Two slots' blocks change places (a slot swap), all their bits with them.
+function g1SwapBlocks(raw,a,b){
+  const u=g1Unpack(raw);
+  for(let k=0;k<18;k++){const t=u[18*a+k];u[18*a+k]=u[18*b+k];u[18*b+k]=t;}
+  return [...raw.slice(0,5),...g1Pack(u),0xf7];
+}
+// The patch dump this pedal sends and takes: 146 bytes on the MS-70CDR and its siblings, 134 on the G1on.
+function patchLen(){return DEVID===0x63?134:146;}
 function g1Name(raw){
   if(!raw||raw.length!==134||raw[0]!==0xf0||raw[4]!==0x28)return null;
   return String.fromCharCode(...g1Unpack(raw).slice(101,111).map(c=>c>=0x20&&c<0x7f?c:0x20)).replace(/ +$/,"");
@@ -1962,7 +2001,7 @@ function g1Name(raw){
 async function readCurrent(settle,timeout){
   send(zx([0x50]));
   const d=await awaitDump(timeout);
-  return (d&&d.length>=146) ? d.slice(0,146) : null;
+  return (d&&d.length>=patchLen()) ? d.slice(0,patchLen()) : null;
 }
 async function readOnce(i,settle,timeout){   // PC to slot i, request, await one dump
   send([0xc0,i]); await sleep(settle);
@@ -1970,7 +2009,7 @@ async function readOnce(i,settle,timeout){   // PC to slot i, request, await one
   const seq=badDumpSeq;
   const d=await awaitDump(timeout);
   if(!d && badDumpSeq!==seq) badBank[i]=lastBadBytes;   // answered, in a format we can't read
-  return (d&&d.length>=146) ? d.slice(0,146) : null;
+  return (d&&d.length>=patchLen()) ? d.slice(0,patchLen()) : null;
 }
 async function readAll(){
   if(!midiOut){banner("Connect MIDI first.");return;}
@@ -2038,11 +2077,13 @@ async function readAll(){
       (stillMiss.length||unread.length)?"warn":undefined);
 }
 async function writeSlot(i,p){               // write buffer then store to slot i
+  if(DEVID===0x63){ send([0xc0,i]); await sleep(150); }   // the G1on stores what it is sent on that patch
   send(encodePatch(p)); await sleep(90);
   storeTo(i); await sleep(220);
 }
 async function writeRaw(i,raw){              // write raw 146-byte dump, store to slot i
   const d=raw.slice(); d[3]=DEVID;
+  if(DEVID===0x63){ send([0xc0,i]); await sleep(150); }   // the G1on stores what it is sent on that patch
   send(d); await sleep(160);                 // let the 146-byte write fully land + digest
   storeTo(i); await sleep(320);              // commit to flash before anything else touches MIDI
 }
@@ -2061,6 +2102,7 @@ async function backupBank(){
 }
 async function restoreBank(file){
   if(!midiOut){banner("Connect MIDI first.");return;}
+  if(DEVID===0x63){banner("Restore isn't available on the G1on yet: its writes are still being tried out.");return;}
   const buf=new Uint8Array(await file.arrayBuffer());
   const patches=[]; let i=0;                 // split concatenated F0..F7 messages
   while(i<buf.length){
@@ -2085,6 +2127,7 @@ async function restoreBank(file){
 // writeRaw, whose timing is proven over a whole bank. For a pedal being set up from scratch.
 async function clearBank(){
   if(!midiOut){banner("Connect MIDI first.");return;}
+  if(DEVID===0x63){banner("Clear all patches isn't available on the G1on yet: its writes are still being tried out. Erase patches one at a time with ✕.");return;}
   if(READ_ONLY){banner("This pedal is connected read-only, so its patches can't be cleared.");return;}
   if(!confirm("Erase ALL 50 patches on the pedal? Each becomes an Empty patch, and this can't be undone here: click Backup bank first if you might want them back.\n\nErase all 50?"))return;
   busy=true; busySince=performance.now();
@@ -2307,7 +2350,7 @@ async function enableSiblingWrites(){
     send(before.slice()); await sleep(250);
     const back=await readCurrent(80,1600);
     if(!back)throw new Error("the pedal didn't answer after the test write");
-    const diff=[];for(let i=0;i<146;i++)if(back[i]!==before[i])diff.push(i);
+    const diff=[];for(let i=0;i<patchLen();i++)if(back[i]!==before[i])diff.push(i);
     if(diff.length){
       log(`write test: ${diff.length} byte(s) differ after writing the patch back unchanged: `
          +diff.slice(0,24).map(i=>`${i}: ${hex([before[i]])}→${hex([back[i]])}`).join(", "),"warn");
@@ -2315,7 +2358,7 @@ async function enableSiblingWrites(){
     }
     WRITE_TRIAL=true; $("enableWrites").hidden=true;
     rawFromPedal=back.slice(); rawPatch=back.slice(); patch=decodePatch(back); render();
-    log(`write test passed on ${model}: patch written back and read identical (146/146 bytes). Writes enabled for this session.`);
+    log(`write test passed on ${model}: patch written back and read identical (${patchLen()}/${patchLen()} bytes). Writes enabled for this session.`);
     banner(`Write test passed — editing enabled on this ${model} (experimental). Every edit is still checked against the pedal's read-back.`);
   }catch(e){
     READ_ONLY=true; WRITE_TRIAL=false;
@@ -2330,7 +2373,7 @@ function lockSiblingWrites(why){
   banner(`${SIBLING_MODELS[DEVID]}: ${why} — writes locked again. Please report it (Copy diag) so the layout can be fixed.`);
 }
 async function verifySlots(sentBytes, what){
-  if(!sentBytes || sentBytes.length!==146) return;
+  if(!sentBytes || sentBytes.length!==patchLen()) return;
   const want=decodePatch(sentBytes);
   await sleep(140);
   const back=await readCurrent(80,1600);
@@ -2362,6 +2405,7 @@ async function slotSwap(a,b){
   if(a===b||!patch)return;
   const t=patch.fx[a]; patch.fx[a]=patch.fx[b]; patch.fx[b]=t;
   if(rawFromPedal&&rawFromPedal.length===146) rawFromPedal=swapNZBits(rawFromPedal,a,b);
+  else if(rawFromPedal&&rawFromPedal.length===134){ if(a>4||b>4)return; rawFromPedal=g1SwapBlocks(rawFromPedal,a,b); }
   sendFullPatch(); render();
   log(`swapped slot ${a+1} ⇄ ${b+1}`);
   await verifySlots(rawPatch, `swap ${a+1}⇄${b+1}`);
@@ -2393,7 +2437,7 @@ async function slotSwap(a,b){
  * space it on the wire: no timers, no clamp, no window where a second replay can
  * interleave with this one. Uninterruptible, therefore always coherent. */
 function replayParams(slots, why){
-  if(!patch) return;
+  if(!patch||READ_ONLY) return;               // nothing goes to a read-only pedal (a G1on before its write test)
   // Arm edit mode by hand before the burst. Otherwise the FIRST sendParam calls
   // editEnable(), which -- because a re-read clears editModeActive -- kicks off
   // materialize(): an async 146-byte 0x28 write that lands ~20 ms in, right in the
@@ -2877,6 +2921,7 @@ function render(){
   KNOBREG.length=0;                      // elements below are about to be replaced
   setTimeout(()=>{markActiveSlot();updateActionState();}, 0);         // re-mark after this render replaces the slots
   patch.fx.forEach((f,s)=>{
+    if(patch.g1&&s>4)return;                 // the G1on has five
     const eid=f[1], on=f[0], named=BYID[eid];
     const mf=misfitForced(patch,s,eid)?null:misfit(f);
     const e=mf?null:named;

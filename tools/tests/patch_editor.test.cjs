@@ -256,6 +256,7 @@ function layoutContext(extra={}){
  const bits=src.slice(src.indexOf('const BITS=['),src.indexOf('\n];',src.indexOf('const BITS=['))+3);
  const db=src.slice(src.indexOf('const DB='),src.indexOf('\n',src.indexOf('const DB=')));
  vm.runInContext(bits+'\n'+line('const NAMIDX=')+'\n'+line('function getBits(')+'\n'+fn('decodePatch')+'\n'+db
+  +'\n'+fn('patchLen')+'\n'+src.split('\n').find(l=>l.startsWith('const G1_KNOBS='))+'\n'+fn('g1Unpack')+'\n'+fn('g1Name')+'\n'+fn('g1Decode')
   +'\nvar BYID={};for(const e of DB.custom.concat(DB.stock,DB.legacy||[],DB.probes||[]))BYID[e.id]=e;\n'
   +line('const SIBLING_MODELS=')+'\n'+fn('layoutProblems')+'\n'+fn('enableSiblingWrites')+'\n'+fn('lockSiblingWrites')
   +'\nthis.decodePatch=decodePatch;this.layoutProblems=layoutProblems;this.enableSiblingWrites=enableSiblingWrites;this.lockSiblingWrites=lockSiblingWrites;',c);
@@ -600,4 +601,26 @@ test('MIDISTOMP routing: a drop places the effect at that spot in the lane',()=>
  let r=mstPlace([0,1,2,0,0,0],0,1,0,e3);assert.deepEqual(Array.from(r.order),[0,1,2,3,4,5]);assert.deepEqual(Array.from(r.zones.slice(0,3)),[1,1,2]);
  // Into B after the B effect: goes last.
  r=mstPlace([0,1,2,0,0,0],0,2,1,e3);assert.deepEqual(Array.from(r.order),[1,2,0,3,4,5]);assert.deepEqual(Array.from(r.zones.slice(0,3)),[1,2,2]);
+});
+test('G1on writes (issue #13): the encoder gives back the reporter’s own dumps, knob and on/off changes included',()=>{
+ const line=k=>src.split('\n').find(l=>l.startsWith(k));
+ const c=context({DEVID:0x63});vm.runInContext(line('const DB=')+'\n'+line('const G1_KNOBS=')+'\n'+line('const G1_EMPTY=')+'\n'+['g1Unpack','g1Pack','g1Name','g1Decode','g1Encode','g1SwapBlocks'].map(fn).join('\n')+';globalThis.DB=DB;globalThis.G1_EMPTY=G1_EMPTY;',c);
+ const hex=h=>h.split(' ').map(x=>parseInt(x,16));
+ const znr=hex('F0 52 00 63 28 40 21 00 00 42 02 08 00 00 64 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 64 00 00 00 00 00 00 00 00 00 00 45 6D 70 74 00 79 20 20 20 20 20 00 F7');
+ const tape=hex('F0 52 00 63 28 42 21 01 00 10 05 10 01 00 5E 41 06 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 64 00 00 00 00 00 00 00 00 00 00 45 6D 70 74 00 79 20 20 20 20 20 00 F7');
+ const b80=hex('F0 52 00 63 28 02 11 00 00 06 14 10 01 00 64 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 64 00 00 00 00 00 00 00 00 00 00 45 6D 70 74 00 79 20 20 20 20 20 00 F7');
+ const b81=hex('F0 52 00 63 28 02 11 00 00 46 14 10 01 00 64 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 64 00 00 00 00 00 00 00 00 00 00 45 6D 70 74 00 79 20 20 20 20 20 00 F7');
+ const off=hex('F0 52 00 63 28 02 10 00 00 46 14 10 01 00 64 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 64 00 00 00 00 00 00 00 00 00 00 45 6D 70 74 00 79 20 20 20 20 20 00 F7');
+ const vib=hex('F0 52 00 63 28 0A 6B 00 00 02 09 70 00 10 06 00 00 0C 00 00 00 00 00 00 00 00 01 02 00 52 4C 0F 70 00 48 60 00 00 0F 00 00 00 00 00 00 20 00 21 00 00 42 03 08 00 00 64 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 00 64 00 00 00 00 00 00 00 00 00 01 56 69 62 72 00 61 74 6F 20 20 20 00 F7');
+ for(const d of [znr,tape,b80,b81,off,vib])assert.deepEqual(Array.from(c.g1Encode(c.g1Decode(d),d)),d);
+ // Gain 80 -> 81 and slot 1 off, as the reporter turned them on the pedal.
+ let p=c.g1Decode(b80);p.fx[0][2]=81;assert.deepEqual(Array.from(c.g1Encode(p,b80)),b81);
+ p=c.g1Decode(b81);p.fx[0][0]=0;assert.deepEqual(Array.from(c.g1Encode(p,b81)),off);
+ // ToneLib's write: ZNR in slot 2 of a blank patch, named Test. Same slots and name from the blank base.
+ const tone=hex('F0 52 00 63 28 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 00 21 00 00 00 42 02 08 00 64 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 64 00 00 00 00 00 00 00 00 00 00 54 65 73 74 00 20 20 20 20 20 20 00 F7');
+ p=c.g1Decode(c.G1_EMPTY);p.name='Test';p.fx[1]=c.g1Decode(tone).fx[1].slice();
+ const mine=c.g1Unpack(c.g1Encode(p,c.G1_EMPTY)),theirs=c.g1Unpack(tone);
+ assert.deepEqual(mine.slice(0,90),theirs.slice(0,90));assert.deepEqual(mine.slice(101,112),theirs.slice(101,112));
+ // A swap moves both blocks whole.
+ const sw=c.g1Decode(c.g1SwapBlocks(vib,0,1));assert.equal(sw.fx[0][1],c.g1Decode(vib).fx[1][1]);assert.equal(sw.fx[1][1],c.g1Decode(vib).fx[0][1]);
 });
