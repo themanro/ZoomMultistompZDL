@@ -1513,7 +1513,10 @@ function onMidi(ev){
   if(TRACE) log("← "+hex(msg.slice(0,24))+(msg.length>24?` …(${msg.length}B)`:""));
   handleSysex(msg);
 }
+// The G1on answers a patch write with F0 52 00 63 00 00 F7 (issue #13); writeRaw waits for it.
+var g1AckWaiter=null;
 function handleSysex(m){
+  if(g1AckWaiter && m.length===7 && m[1]===0x52 && m[3]===DEVID && m[4]===0x00 && m[5]===0x00){ g1AckWaiter(); return; }
   if(fsWaiter && m[1]===0x52 && m[3]===DEVID && m[4]===0x60){ fsWaiter(m); return; }
   if(m[1]===0x52 && m[3]===DEVID && m[4]===0x28 && m.length===patchLen()){
     const received=m.slice(0,patchLen()); noteSeenIds(received);
@@ -2140,7 +2143,13 @@ async function writeSlot(i,p){               // write buffer then store to slot 
 }
 async function writeRaw(i,raw){              // write raw 146-byte dump, store to slot i
   const d=raw.slice(); d[3]=DEVID;
-  if(DEVID===0x63){ send([0xc0,i]); await sleep(150); }   // the G1on stores what it is sent on that patch
+  if(DEVID===0x63){                          // the G1on stores what it is sent on that patch, and says when
+    send([0xc0,i]); await sleep(150);
+    const acked=await new Promise(res=>{const t=setTimeout(()=>{g1AckWaiter=null;res(false);},2000);
+      g1AckWaiter=()=>{clearTimeout(t);g1AckWaiter=null;res(true);}; send(d);});
+    if(!acked)log(`patch #${i+1}: the G1on didn't confirm the write`,"warn");
+    await sleep(150); return;
+  }
   send(d); await sleep(160);                 // let the 146-byte write fully land + digest
   storeTo(i); await sleep(320);              // commit to flash before anything else touches MIDI
 }
@@ -2277,10 +2286,14 @@ async function libRename(i){
     if(dirty.size) banner(`Renaming slot #${i+1} reloads the pedal, which discards your unsaved edits to the current patch. Apply them first if you want to keep them.`);
     const fresh=await readOnce(i,80,1600);
     if(!fresh){ busy=false; log(`rename aborted — slot #${i+1} didn't respond; nothing written`,"warn"); await refreshCurrent(); return; }
+    if(fresh.length===134){                   // a G1on: its name isn't where the MS-70CDR keeps it
+      const g=g1Decode(fresh); g.name=clean; raw=g1Encode(g,fresh);
+    }else{
     raw=fresh.slice();
     const nm=clean.padEnd(10," ");
     for(let k=0;k<10;k++) raw[NAMIDX[k]]=nm.charCodeAt(k)&0x7f;
     if(RENAME_CLEAR_COLLECTORS){ raw[125]&=~0x40; raw[133]=0; raw[141]&=~0x03; }
+    }
     raw[3]=DEVID;
   }
   await writeRaw(i,raw);

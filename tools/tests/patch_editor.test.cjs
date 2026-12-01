@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../patch_editor.html'),'utf8');
 function fn(name){const start=src.search(new RegExp('(?:async )?function '+name+'\\('));assert(start>=0);return src.slice(start,src.indexOf('\n}',start)+2);}
-function context(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
+function context(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,g1AckWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
 test('capture sync restores original DSP costs when saved overrides disappear or become invalid',()=>{
  for(const baseline of [194,177]){
   let saved=[{slot:1,shortName:'eco',cost:160}];
@@ -628,6 +628,10 @@ test('G1on writes (issue #13): the encoder gives back the reporter’s own dumps
  assert.equal(c.g1Decode(t2).maxfx,1);assert.equal(c.g1Decode(c.g1Encode(c.g1Decode(t2),t2)).maxfx,3);
  // Never lowered: clearing slot 3 keeps the count.
  p=c.g1Decode(c.g1Encode(c.g1Decode(t2),t2));p.fx[2]=Array(11).fill(0);assert.equal(c.g1Decode(c.g1Encode(p,c.g1Encode(c.g1Decode(t2),t2))).maxfx,3);
+ // A rename of a stored patch (libRename, another slot) changes the name bytes only.
+ p=c.g1Decode(vib);p.name='Other';const rn=Array.from(c.g1Encode(p,vib));
+ assert.equal(rn.length,134);assert.equal(c.g1Name(rn),'Other');
+ assert.deepEqual([...Array(134).keys()].filter(i=>rn[i]!==vib[i]).filter(i=>i<117),[]);
  // A swap moves both blocks whole.
  const sw=c.g1Decode(c.g1SwapBlocks(vib,0,1));assert.equal(sw.fx[0][1],c.g1Decode(vib).fx[1][1]);assert.equal(sw.fx[1][1],c.g1Decode(vib).fx[0][1]);
 });

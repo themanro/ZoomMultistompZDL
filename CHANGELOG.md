@@ -22,6 +22,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **G1on: effects in slots 2-5 (#13).** A G1on patch keeps how many slots the
   pedal shows; an effect past it was written but never shown or heard. Writing
   an effect to a later slot now raises it, as ToneLib does.
+- **G1on rename (#13):** renaming a patch other than the current one wrote the
+  name where the MS-70CDR keeps it, and the write came out the wrong length; the
+  name now goes where the G1on keeps it. A G1on write waits for the pedal's
+  confirmation before the editor reads the patch back, so the list shows the
+  new name.
 - **Connect** asks the pedal who it is again if the first request goes
   unanswered, tries the effects read twice, and says to power-cycle the pedal
   when nothing at all comes back.
