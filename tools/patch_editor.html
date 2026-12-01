@@ -276,6 +276,22 @@
     --mst-soft:rgba(23,143,91,.16);--mst-accent:var(--good);--mst-a:#2747c9;--mst-b:#b0367a;--mst-warn:#c9364c;--mst-on-warn:#fff;
     --mst-font:inherit;--mst-mono:ui-monospace,monospace;
     margin-top:14px;background:var(--panel);border:var(--b) solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px}
+  .connect-dialog{border:var(--b) solid var(--ink);background:var(--panel);color:var(--ink);padding:18px 20px 16px;width:min(440px,calc(100vw - 32px));box-shadow:6px 6px 0 var(--ink)}
+  .connect-dialog::backdrop{background:rgba(11,26,39,.45)}
+  .connect-dialog canvas{display:block;width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:var(--screen-bg);border-radius:4px}
+  .connect-dialog h2{margin:14px 0 8px;font-size:15px}
+  .connect-dialog ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+  .connect-dialog li{display:grid;grid-template-columns:16px 9.5em minmax(0,1fr);gap:8px;align-items:baseline}
+  .connect-dialog li::before{content:"·";text-align:center;opacity:.5}
+  .connect-dialog li[data-state=active]::before{content:"›";opacity:1;animation:ld-blink 1s steps(2) infinite}
+  .connect-dialog li[data-state=done]::before{content:"✓";opacity:1}
+  .connect-dialog li[data-state=fail]::before{content:"!";opacity:1}
+  .connect-dialog li[data-state=skip]::before{content:"–"}
+  .connect-dialog li[data-state=wait]{opacity:.55}
+  .connect-dialog .ld-detail{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
+  .connect-dialog .hint{margin:12px 0 0;font-size:12px}
+  @keyframes ld-blink{50%{opacity:.2}}
+  @media (prefers-reduced-motion:reduce){.connect-dialog li[data-state=active]::before{animation:none}}
   .mst-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
   .mst-head h2{margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mst-muted)}
   .mst-setup{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mst-muted)}
@@ -287,6 +303,7 @@
   .mst-lane.ok{stroke:var(--mst-line);stroke-dasharray:4 4}
   .mst-lane.ok.over{fill:var(--mst-soft);stroke:var(--mst-accent);stroke-dasharray:none}
   .mst-lane-label{font-size:10px;letter-spacing:1.5px;fill:var(--mst-muted)}
+  .mst-ch{font-size:9px;font-weight:700;fill:var(--mst-muted)}
   .mst-wire{fill:none;stroke:var(--mst-text);stroke-linecap:round;transition:stroke-width .12s,stroke-opacity .12s}
   .mst-wire.a{stroke:var(--mst-a)} .mst-wire.b{stroke:var(--mst-b)}
   .mst-wire:not(.unknown):not(.silent){stroke-dasharray:1 7;animation:mst-flow .9s linear infinite}
@@ -429,7 +446,7 @@
   label{color:var(--ink-soft);}
   /* A reserved bottom strip keeps notices away from the editing surface. */
   body{padding-bottom:88px!important}
-  dialog.drawer,#patchPasteDialog,#reloadBankDialog{padding-bottom:88px}
+  dialog.drawer,#patchPasteDialog{padding-bottom:88px}
   /* Support dialog: the editor's own panel look (border, offset shadow). */
   #supportDialog{max-width:min(560px,92vw);box-sizing:border-box;background:var(--panel);color:var(--ink);
     border:var(--b) solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:26px 28px 24px}
@@ -763,13 +780,11 @@
     <button value="cancel">Cancel</button><button value="load">Load patch</button>
   </form>
 </dialog>
-<dialog id="reloadBankDialog" aria-labelledby="reloadBankTitle" aria-describedby="reloadBankHelp">
-  <form method="dialog">
-    <h2 id="reloadBankTitle">Reload bank?</h2>
-    <p id="reloadBankHelp">Load all 50 pedal patches into the Library?<br>Mute your amp first—the pedal cycles through every patch.</p>
-    <button value="no" autofocus>No</button>
-    <button value="yes">Yes</button>
-  </form>
+<dialog id="connectDialog" class="connect-dialog" aria-labelledby="connectTitle" aria-describedby="connectHint">
+  <canvas id="connectCanvas" width="128" height="64" aria-hidden="true"></canvas>
+  <h2 id="connectTitle" aria-live="polite">Connecting</h2>
+  <ol id="connectSteps"></ol>
+  <p id="connectHint" class="hint">Turn your amp down: reading the patches plays each one for a moment.</p>
 </dialog>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
   <form method="dialog">
@@ -1194,15 +1209,103 @@ function editEnable(){                             // called before any live edi
   editModeActive=true;
 }
 
-async function offerBankReload(){
-  const reload=await new Promise(resolve=>{
-    const dialog=$("reloadBankDialog");
-    dialog.returnValue="no";
-    dialog.onclose=()=>resolve(dialog.returnValue==="yes");
-    dialog.showModal();
-  });
-  if(reload)await readAll();
+/* ---------- Connect: one action loads everything, with a pedal-screen animation --
+   Connect reads, in order: who the pedal is, the patch it plays, the effects on it,
+   then all 50 patches. A dialog shows a 128 x 64 one-bit screen like the effects'
+   own (screen tokens), drawn as a "tide": a breathing hatched shape whose hatching
+   turns to cross-hatch as the work fills it, a tick per patch along the bottom and
+   a box per effect file. Each step is listed with what it found. */
+const LOADER={steps:[["pedal","Pedal"],["patch","Current patch"],["effects","Effects on the pedal"],["bank","Patches"]],
+  open:false,raf:0,t0:0,state:{},detail:{},done:{},total:{},files:0,filesRead:0,read:new Set(),cur:-1};
+function loaderOpen(){
+  const d=$("connectDialog");if(!d)return;
+  Object.assign(LOADER,{open:true,state:{},detail:{},done:{},total:{},files:0,filesRead:0,read:new Set(),cur:-1,t0:performance.now()});
+  $("connectTitle").textContent="Connecting";
+  const ol=$("connectSteps");ol.textContent="";
+  for(const [id,label] of LOADER.steps){
+    const li=document.createElement("li");li.dataset.step=id;li.dataset.state="wait";
+    const name=document.createElement("span");name.className="ld-name";name.textContent=label;
+    const det=document.createElement("span");det.className="ld-detail";
+    li.append(name,det);ol.appendChild(li);
+  }
+  if(!d.open)try{d.showModal();}catch(e){d.setAttribute("open","");}
+  loaderFrame();
 }
+function loaderStep(id,state,detail){
+  if(!LOADER.open)return;
+  LOADER.state[id]=state;if(detail!==undefined)LOADER.detail[id]=detail;
+  const li=document.querySelector(`#connectSteps li[data-step="${id}"]`);
+  if(li){li.dataset.state=state;li.querySelector(".ld-detail").textContent=LOADER.detail[id]||"";}
+  if(state==="active")li&&li.setAttribute("aria-current","step");else li&&li.removeAttribute("aria-current");
+  loaderStatic();
+}
+function loaderProgress(id,done,total,detail){
+  if(!LOADER.open)return;
+  LOADER.done[id]=done;LOADER.total[id]=total;
+  loaderStep(id,"active",(total?done+" of "+total:"")+(detail?" · "+detail:""));
+}
+async function loaderClose(title){
+  if(!LOADER.open)return;
+  $("connectTitle").textContent=title||"Ready";
+  await sleep(matchMedia("(prefers-reduced-motion: reduce)").matches?300:900);
+  LOADER.open=false;cancelAnimationFrame(LOADER.raf);
+  const d=$("connectDialog");if(d&&d.open)d.close();
+}
+// How much of the whole connection is done, 0-1: the bank weighs most.
+function loaderFill(){
+  const w={pedal:.05,patch:.1,effects:.2,bank:.65};let f=0;
+  for(const [id] of LOADER.steps){
+    const st=LOADER.state[id];
+    if(st==="done"||st==="skip"||st==="fail")f+=w[id];
+    else if(st==="active"&&LOADER.total[id])f+=w[id]*LOADER.done[id]/LOADER.total[id];
+  }
+  return Math.min(1,f);
+}
+const loaderReduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loaderStatic(){if(loaderReduced())loaderDraw(0);}
+function loaderFrame(){
+  if(!LOADER.open)return;
+  if(loaderReduced()){loaderDraw(0);return;}
+  loaderDraw((performance.now()-LOADER.t0)/1000);
+  LOADER.raf=requestAnimationFrame(loaderFrame);
+}
+function loaderDraw(t){
+  const cv=$("connectCanvas");if(!cv)return;
+  const W=128,H=64,ctx=cv.getContext("2d");
+  const bg=tok("--screen-bg","#101218"),fg=tok("--screen-fg","#b4e6ff");
+  const img=ctx.createImageData(W,H),px=img.data;
+  const hex=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c.trim());const n=m?parseInt(m[1],16):0xb4e6ff;return [n>>16&255,n>>8&255,n&255];};
+  const B=hex(bg),F=hex(fg);
+  const set=(x,y,on)=>{if(x<0||y<0||x>=W||y>=H)return;const i=(y*W+x)*4,c=on?F:B;px[i]=c[0];px[i+1]=c[1];px[i+2]=c[2];px[i+3]=255;};
+  for(let i=0;i<W*H;i++)set(i%W,Math.floor(i/W),false);
+  // The tide: a shape that breathes, hatched one way; the part the work has reached is cross-hatched.
+  const fill=loaderFill(), cx=34, cy=29, scroll=Math.floor(t*9);
+  const edge=a=>17+2.6*Math.sin(3*a+t*1.3)+1.8*Math.sin(5*a-t*0.8)+1.2*Math.sin(2*a+t*2.1);
+  const reach=cx-24+fill*48;
+  for(let y=3;y<58;y++)for(let x=4;x<66;x++){
+    const dx=x-cx,dy=(y-cy)*1.25,d=Math.hypot(dx,dy),r=edge(Math.atan2(dy,dx));
+    if(d>r+0.5)continue;
+    if(d>r-0.7){set(x,y,true);continue;}
+    const a=((x+y+scroll)%5+5)%5===0, b=((x-y-scroll)%5+5)%5===0;
+    set(x,y,a||(x<reach&&b));
+  }
+  // A scan line where the work is, rippling.
+  if(fill<1)for(let y=4;y<57;y++){const x=Math.round(reach+Math.sin(y*0.5+t*6)*1.2);if(((y+scroll)&1)===0)set(x,y,true);}
+  // Effect files: a box each, filled once read.
+  const n=Math.min(12,LOADER.files||LOADER.total.effects||0), got=LOADER.done.effects||0;
+  for(let k=0;k<n;k++){const x0=74+k*9,y0=8,full=k<got||LOADER.state.effects==="done";
+    for(let y=0;y<6;y++)for(let x=0;x<6;x++)if(full||x===0||y===0||x===5||y===5)set(x0+x,y0+y,true);}
+  // Patches: fifty ticks, each standing up as it is read; the one being read blinks.
+  const read=LOADER.done.bank||0, blink=Math.floor(t*6)%2===0;
+  for(let k=0;k<50;k++){
+    const x=74+k%25*2, y0=k<25?34:48, h=k<read||LOADER.state.bank==="done"?8:k===read&&LOADER.state.bank==="active"?(blink?8:3):2;
+    for(let y=0;y<h;y++)set(x,y0+8-y,true);
+  }
+  // A frame, like the pedal's own screens.
+  for(let x=70;x<126;x++){set(x,26,((x+scroll)&3)===0);}
+  ctx.putImageData(img,0,0);
+}
+
 async function connect(){
   try{
     const acc=await navigator.requestMIDIAccess({sysex:true});
@@ -1248,19 +1351,27 @@ async function connect(){
     // a pedal ignores requests addressed to another model (a G1on is 0x63, #13).
     for(const until=performance.now()+800;!PEDAL_ID&&performance.now()<until;) await sleep(20);
     await sleep(40);
+    loaderOpen();
+    loaderStep("pedal",PEDAL_ID?"done":"fail",PEDAL_ID?PEDAL_ID.model+(PEDAL_ID.fw?" · "+fwLabel(PEDAL_ID):""):"no answer to who it is");
     // Show the CURRENT patch immediately, silently. Some pedals send a program
     // change of their own while the editor connects (a G1on stopped Connect with
     // "Patch changed on the pedal", #13): until this read is done, onMidi takes
     // one as the pedal saying which patch it's on, not as a change mid-operation.
+    loaderStep("patch","active");
     connecting=true;
     try{ await reread(); } finally{ connecting=false; }
-    // Do NOT auto-read the whole bank: the only way to read a stored patch is to
-    // program-change to it, which makes the pedal AUDIBLY load+play each of the
-    // 50 patches (the "cracking on connect"). Leave the full read to an explicit
-    // "Reload bank" so it only happens when the user wants it (amp muted).
-    await offerBankReload();
-    await midiAction(fsReadInstalled)();
+    loaderStep("patch",patch?"done":"fail",patch?patch.name:"no reply");
+    // Then everything else, so one Connect fills the editor: the effects on the pedal (quiet), then all 50
+    // patches. Reading a stored patch means a program change to it, so the pedal plays each one for a moment:
+    // the dialog says to turn the amp down first.
+    if(DEVID===0x61){ loaderStep("effects","active"); await midiAction(fsReadInstalled)(); }
+    loaderStep("effects",fsInstalled?"done":DEVID===0x61?"fail":"skip",fsInstalled?fsInstalled.size+" effects":DEVID===0x61?"not read":"not on this model");
+    if(patch){ loaderStep("bank","active"); await midiAction(readAll)(); }
+    const n=library.filter(Boolean).length;
+    loaderStep("bank",n?"done":"fail",n?n+" of 50":"not read");
+    await loaderClose(PEDAL_ID?"Ready":"Connected, but the pedal didn't say who it is");
   }catch(e){
+    await loaderClose("Connect stopped");
     banner("MIDI access failed: "+e.message+" — check: Chrome/Edge? localhost? Did you allow the MIDI permission prompt? Is Zoom Effect Manager closed (it locks the port)?");
   }
 }
@@ -1837,9 +1948,11 @@ async function readAll(){
   // (keep it generous so a slightly-slow-but-valid reply isn't dropped). Speed
   // comes from a small settle; render each slot so the list fills live.
   for(let i=0;i<50;i++){
+    loaderProgress("bank",i,50);
     const d=await readOnce(i,45,900);
     libraryRaw[i]=d; library[i]=d?decodePatch(d):null; noteSeenIds(d);
     renderLibrary();                          // progressive fill
+    loaderProgress("bank",i+1,50,d?decodePatch(d).name:"no reply");
     if(!d) miss.push(i);
   }
   // Retry the no-shows -- but only if SOME patch answered. If none did, the pedal
@@ -1866,7 +1979,13 @@ async function readAll(){
   }
   const back=cur!=null?cur:buffer?libraryRaw.findIndex(d=>d&&d.every((b,k)=>b===buffer[k])):-1;
   if(back>=0){ send([0xc0,back]); curProg=back; await sleep(40); }
-  else { send([0xc0,49]); curProg=49; await sleep(40); log("couldn't tell which patch the pedal was on (its patch matches none of the 50, so it had changes not stored): it now plays patch 50","warn"); }
+  else {
+    // The patch it was on isn't known and its buffer matches none of the fifty: changes not stored. Put the
+    // buffer back (on patch 50, the last read), so they still play, and leave the number unknown: Store asks where.
+    send([0xc0,49]); await sleep(40);
+    if(buffer&&!READ_ONLY){ const d=buffer.slice(); d[3]=DEVID; send(zx([0x50])); await sleep(20); send(d); await sleep(160); }
+    curProg=null;
+    log("couldn't tell which patch the pedal was on (its patch matches none of the 50: changes not stored). Its patch is back in the edit buffer; Store asks where to keep it.","warn"); }
   busy=false;
   await reread();
   renderLibrary();
@@ -3205,7 +3324,8 @@ const mstEmpty=()=>Array.from({length:6},(_,s)=>!(patch&&patch.fx[s]&&(patch.fx[
 // Gains for the drawing, as engine.c computes them (0-1.5).
 function mstGains(v){
   const pct=k=>v[k]/100, par=v.mode===1||v.mode===2;
-  const g={in:pct("in"),out:pct("master"),par};
+  // Split input: IN's L and R levels; Split output: OUT's L and R.
+  const g={in:pct("in"),inR:v.mode===2?pct("inR"):pct("in"),out:pct("master"),outR:v.out===2?pct("mR"):pct("master"),par};
   if(!par)return g;
   const x=pct("send");
   g.sendA=(v.mode===2?1:Math.min(1,2-2*x))*pct("ra");
@@ -3250,7 +3370,7 @@ function mstSet(k,t,{soon=false}={}){
   const max=mstMax(k), cc=mstValue(t,max);
   mstVal[k]=mstSetting(cc,max);mstKnown[k]=true;
   (soon?mstSendSoon:mstSend)(MST[k].cc,cc);
-  mstDraw();if(k==="mode")mstInspector();else mstInspectorValues();
+  mstDraw();if(k==="mode"||k==="out")mstInspector();else mstInspectorValues();
 }
 // A patch write makes the pedal load record 50 again: settings set here since the last Store go back,
 // so they are sent once more.
@@ -3329,21 +3449,39 @@ function mstDraw(){
   lane(L.bX,L.yB,par?busW:L.span(L.by[2].length),par?"":"BUS B",2);
   lane(L.postX,L.mid,L.span(L.by[3].length),"POST",3);
   const seg=(x1,y1,x2,y2,gain,o)=>mstWire(wires,y1===y2?`M${x1} ${y1}H${x2}`:`M${x1} ${y1}C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}`,gain,o);
-  const gIn=g.in;
-  seg(L.inX+10,L.mid,L.routeX-16,L.mid,gIn,{known:kn("in")});
+  const gIn=g.in, splitIn=modeKnown&&v.mode===2, splitOut=par&&kn("out")&&v.out===2, o=4;
+  // Split input: L and R stay apart from IN to [ROUTE], where L goes to Bus A and R to Bus B.
+  if(splitIn){
+    seg(L.inX+10,L.mid-o,L.routeX-16,L.mid-o,g.in,{known:kn("in"),cls:"a"});
+    seg(L.inX+10,L.mid+o,L.routeX-16,L.mid+o,g.inR,{known:kn("inR"),cls:"b"});
+    svgEl("text",{x:L.routeX-26,y:L.mid-o-6,class:"mst-ch"},wires).textContent="L";
+    svgEl("text",{x:L.routeX-26,y:L.mid+o+13,class:"mst-ch"},wires).textContent="R";
+  }else seg(L.inX+10,L.mid,L.routeX-16,L.mid,gIn,{known:kn("in")});
   if(par){
     // Mode not read: the fork is drawn with the pedal's defaults, dashed.
     const gg=g.par?g:mstGains({...v,mode:1});
-    const kA=modeKnown&&kn("send")&&kn("ra"), kB=modeKnown&&kn("send")&&kn("rb"), kM=modeKnown&&kn("xf")&&kn("curve");
+    // Split: no Send; each bus gets its own input side.
+    const kA=modeKnown&&(splitIn||kn("send"))&&kn("ra"), kB=modeKnown&&(splitIn||kn("send"))&&kn("rb"), kM=modeKnown&&(splitOut||kn("xf")&&kn("curve"));
+    const inA=splitIn?g.in:gIn, inB=splitIn?g.inR:gIn;
     const end=L.aX+busW;
-    seg(L.routeX+16,L.mid,L.aX-8,L.yA,gIn*gg.sendA,{known:kA,cls:"a"});
-    seg(L.aX-8,L.yA,end+8,L.yA,gIn*gg.sendA,{known:kA,cls:"a"});
-    seg(L.routeX+16,L.mid,L.bX-8,L.yB,gIn*gg.sendB,{known:kB,cls:"b"});
-    seg(L.bX-8,L.yB,end+8,L.yB,gIn*gg.sendB,{known:kB,cls:"b"});
-    seg(end+8,L.yA,L.mixX-16,L.mid,gIn*gg.sendA*gg.mixA,{known:kA&&kM&&kn("ma"),cls:"a"+(gg.muteA?" muted":"")});
-    seg(end+8,L.yB,L.mixX-16,L.mid,gIn*gg.sendB*gg.mixB,{known:kB&&kM&&kn("mb"),cls:"b"+(gg.muteB?" muted":"")});
-    const after=gIn*Math.max(gg.sendA*gg.mixA,gg.sendB*gg.mixB);
-    seg(L.mixX+16,L.mid,L.outX-10,L.mid,after*gg.out,{known:kA&&kB&&kM&&kn("ma")&&kn("mb")&&kn("master")});
+    const dy=splitIn?o:0;
+    seg(L.routeX+16,L.mid-dy,L.aX-8,L.yA,inA*gg.sendA,{known:kA,cls:"a"});
+    seg(L.aX-8,L.yA,end+8,L.yA,inA*gg.sendA,{known:kA,cls:"a"});
+    seg(L.routeX+16,L.mid+dy,L.bX-8,L.yB,inB*gg.sendB,{known:kB,cls:"b"});
+    seg(L.bX-8,L.yB,end+8,L.yB,inB*gg.sendB,{known:kB,cls:"b"});
+    const ey=splitOut?o:0;
+    seg(end+8,L.yA,L.mixX-16,L.mid-ey,inA*gg.sendA*gg.mixA,{known:kA&&kM&&kn("ma"),cls:"a"+(gg.muteA?" muted":"")});
+    seg(end+8,L.yB,L.mixX-16,L.mid+ey,inB*gg.sendB*gg.mixB,{known:kB&&kM&&kn("mb"),cls:"b"+(gg.muteB?" muted":"")});
+    if(splitOut){
+      // Split output: Bus A on the L jack, Bus B on the R jack, through Post; no crossfade.
+      seg(L.mixX+16,L.mid-o,L.outX-10,L.mid-o,inA*gg.sendA*gg.mixA*g.out,{known:kA&&kn("ma")&&kn("master"),cls:"a"});
+      seg(L.mixX+16,L.mid+o,L.outX-10,L.mid+o,inB*gg.sendB*gg.mixB*g.outR,{known:kB&&kn("mb")&&kn("mR"),cls:"b"});
+      svgEl("text",{x:L.outX-24,y:L.mid-o-6,class:"mst-ch"},wires).textContent="L";
+      svgEl("text",{x:L.outX-24,y:L.mid+o+13,class:"mst-ch"},wires).textContent="R";
+    }else{
+      const after=Math.max(inA*gg.sendA*gg.mixA,inB*gg.sendB*gg.mixB);
+      seg(L.mixX+16,L.mid,L.outX-10,L.mid,after*gg.out,{known:kA&&kB&&kM&&kn("ma")&&kn("mb")&&kn("master")});
+    }
   }else{
     // Serial and Mono Serial: one line, the lanes in slot order. Mute, Solo and [MIX] do nothing.
     seg(L.routeX+16,L.mid,L.mixX-16,L.mid,gIn,{known:kn("in"),cls:"serial"});
@@ -3358,10 +3496,10 @@ function mstDraw(){
     if(sub)svgEl("text",{x,y:y+43,class:"mst-node-sub"},n).textContent=sub;
     return n;
   };
-  node("in",L.inX,L.mid,"IN",kn("in")?String(v.in):"","jack");
-  node("route",L.routeX,L.mid,"ROUTE",modeKnown?MST_MODES[v.mode]:"mode ?","node");
-  node("mix",L.mixX,L.mid,"MIX",par?(kn("xf")?mstPan(v.xf):""):"not in "+MST_MODES[v.mode],"node",!par);
-  node("out",L.outX,L.mid,"OUT",kn("master")?String(v.master):"","jack");
+  node("in",L.inX,L.mid,"IN",kn("in")?String(v.in)+(splitIn&&kn("inR")?" · "+v.inR:""):"","jack");
+  node("route",L.routeX,L.mid,"ROUTE",modeKnown?(v.mode===2?"Split L→A · R→B":v.mode===3?"Mono Serial (L+R)":MST_MODES[v.mode]):"mode ?","node");
+  node("mix",L.mixX,L.mid,"MIX",!par?"not in "+MST_MODES[v.mode]:splitOut?"A→L · B→R":kn("xf")?mstPan(v.xf):"","node",!par);
+  node("out",L.outX,L.mid,"OUT",par&&kn("out")&&v.out===1?"mono":kn("master")?String(v.master)+(splitOut&&kn("mR")?" · "+v.mR:""):"","jack");
   // Bus labels with mute and solo, like a mixer strip.
   const busTag=(id,y,letter,mute,soloOn)=>{
     const t=svgEl("g",{class:"mst-bus "+id+(mstSel===id?" sel":""),"data-node":id,tabindex:0,role:"button","aria-label":MST_NODE_NAMES[id]+" settings"},nodes);
@@ -3496,12 +3634,13 @@ function mstInspector(){
   box.textContent="";
   const h=document.createElement("h3");h.textContent=MST_NODE_NAMES[mstSel];box.appendChild(h);
   // Send does nothing in the Serial modes, nor Input R without a stereo input.
-  const keys=MST_NODES[mstSel].filter(k=>!(k==="inR"&&!mstStereo())&&!(k==="send"&&mstKnown.mode&&!mstParallel()));
+  const keys=MST_NODES[mstSel].filter(k=>!(k==="inR"&&!mstStereo())&&!(k==="send"&&mstKnown.mode&&mstVal.mode!==1)
+    &&!(k==="xf"&&mstKnown.out&&mstVal.out===2));
   for(const k of keys)box.appendChild(mstControl(k));
   const note=document.createElement("p");note.className="hint";
-  note.textContent={in:"Input R works with a Split input (Pedal INPUT: Stereo).",route:"Parallel splits the signal into Bus A and Bus B; Serial runs every lane in slot order.",
+  note.textContent={in:"Input R works with a Split input (Pedal INPUT: Stereo).",route:"Parallel sends the signal to both buses (Send sets the balance). Split sends the L input to Bus A and the R input to Bus B (Input: Stereo). Serial runs every lane in slot order; Mono Serial sums L and R first.",
     a:"Send to A sets how much of the split reaches Bus A; Mix A its level at [MIX].",b:"Send to B sets how much of the split reaches Bus B; Mix B its level at [MIX].",
-    mix:"Crossfade sweeps between the buses; the Curve sets how.",out:"Master R works with a Split output."}[mstSel];
+    mix:"Crossfade sweeps between the buses; the Curve sets how. Output Split puts Bus A on the L jack and Bus B on the R jack, with no crossfade.",out:"Master R works with a Split output."}[mstSel];
   box.appendChild(note);
   mstInspectorValues();
 }
@@ -4020,10 +4159,12 @@ async function fsReadInstalled(){
     await fsLoadIndex();fsHeadsLoad();
     const files=await fsList();
     const rest=files.filter(f=>{if(!/\.ZDL$/i.test(f.name))return false;const k=fsHeads.get(f.name.toUpperCase());return !(k&&k.size===f.size);});
+    LOADER.files=files.filter(f=>/\.ZDL$/i.test(f.name)).length;
     if(rest.length>10)banner(`Reading which effects are on the pedal (${rest.length} files, about ${Math.ceil(rest.length*0.7)} s). This browser keeps Zoom's, so next time is quick.`);
     for(const [i,f] of rest.entries()){
       if(actionCancelled)return;
       if(i%10===0)log(`effects on the pedal: reading ${i+1} of ${rest.length}…`);
+      loaderProgress("effects",i,rest.length,f.name.replace(/\.ZDL$/i,""));
       f.info=await fsHead(f);
     }
     if(fsSetInstalled(files)){

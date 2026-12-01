@@ -84,12 +84,19 @@ test('Apply aborts when pedal changes patch during the initial read',async()=>{
  c.readCurrent=async()=>{c.patchGeneration++;return live;};
  await assert.rejects(c.applyToPedal(),/patch changed/);assert.equal(writes,0);assert(c.dirty.has('0,2'));
 });
-test('connect bank dialog reloads only for Yes; No and dismissal do nothing',async()=>{
- for(const answer of ['yes','no',null]){
-  let reads=0;const dialog={returnValue:'yes',showModal(){if(answer!==null)this.returnValue=answer;this.onclose();}};
-  const c=context({$:()=>dialog,readAll:async()=>{reads++;}});
-  vm.runInContext(fn('offerBankReload'),c);await c.offerBankReload();
-  assert.equal(reads,answer==='yes'?1:0);
+test('Read all on Connect: an edit buffer matching none of the fifty goes back, and the patch number stays unknown',async()=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ for(const [match,readOnly] of [[false,false],[true,false],[false,true]]){
+  const sent=[];const c=context({DEVID:97,midiOut:{},READ_ONLY:readOnly,curProg:null,library:[],libraryRaw:[],badBank:[],badLogged:new Set(),
+   sleep:async()=>{},log:()=>{},banner:()=>{},renderLibrary:()=>{},reread:async()=>{},noteSeenIds:()=>{},loaderProgress:()=>{},
+   zx:b=>[0xf0,0x52,0,97,...b,0xf7],send:m=>sent.push(Array.from(m))});
+  vm.runInContext(codec+'\n'+fn('emptyPatch')+';globalThis.mk=n=>{const p=emptyPatch();p.name=n;return encodePatch(p);};globalThis.bank=Array.from({length:50},(_,k)=>mk("P"+k));'+fn('readAll'),c);
+  const buffer=match?c.bank[7]:c.mk('Edited');
+  c.readCurrent=async()=>buffer;c.readOnce=async k=>c.bank[k];
+  await c.readAll();
+  const writes=sent.filter(m=>m.length===146);
+  if(match){assert.equal(c.curProg,7);assert.equal(writes.length,0);}
+  else{assert.equal(c.curProg,null);assert.equal(writes.length,readOnly?0:1);if(!readOnly)assert.equal(c.decodePatch(writes[0]).name,'Edited');}
  }
 });
 

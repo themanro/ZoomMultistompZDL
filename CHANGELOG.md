@@ -7,6 +7,16 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **Connect loads everything:** one click identifies the pedal, reads the patch it
+  plays, the effects on it and all 50 patches, behind a loading screen drawn like
+  the effects' own (a hatched tide that fills as it goes, a tick per patch, a box
+  per effect file) with each step and what it found. Turn the amp down: reading
+  the patches plays each one. The "Reload bank?" question is gone.
+- **Read all keeps changes not stored:** when the editor can't tell which patch the
+  pedal was on, the edit buffer goes back after reading, and Store asks where.
+- **Split in the routing diagram:** L and R run apart from IN, L to Bus A and R to
+  Bus B; Output Split runs Bus A to the L jack and Bus B to R. Send and Crossfade
+  hide where they do nothing.
 - **Routing and tap tempo on MIDISTOMP:** with a pedal running MIDISTOMP, a
   Routing panel under the slots sets the effect chain's IN, [ROUTE], [MIX] and
   OUT controls over MIDI CC 85-101, scaled as MIDISTOMP 2.0.4.2's mixer does, and

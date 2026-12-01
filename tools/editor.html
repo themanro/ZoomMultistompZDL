@@ -92,6 +92,24 @@
   #emptyEditor h2{margin:0 0 6px;font-size:18px}
   #emptyEditor p{margin:0;color:var(--muted)}
   #slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  /* Connect: the loading screen (patch_editor.html's connectDialog) */
+  .connect-dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);padding:18px 20px 16px;width:min(460px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .connect-dialog::backdrop{background:rgba(10,10,12,.6);backdrop-filter:blur(3px)}
+  .connect-dialog canvas{display:block;width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:var(--screen-bg);border-radius:8px;border:1px solid var(--line)}
+  .connect-dialog h2{margin:16px 0 10px;font-size:15px;font-weight:600}
+  .connect-dialog ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--text-secondary)}
+  .connect-dialog li{display:grid;grid-template-columns:16px 9.5em minmax(0,1fr);gap:8px;align-items:baseline}
+  .connect-dialog li::before{content:"·";text-align:center;color:var(--faint)}
+  .connect-dialog li[data-state=active]{color:var(--text)}
+  .connect-dialog li[data-state=active]::before{content:"›";color:var(--accent);animation:ld-blink 1s steps(2) infinite}
+  .connect-dialog li[data-state=done]::before{content:"✓";color:var(--ok)}
+  .connect-dialog li[data-state=fail]::before{content:"!";color:var(--warn)}
+  .connect-dialog li[data-state=skip]::before{content:"–"}
+  .connect-dialog li[data-state=wait]{color:var(--faint)}
+  .connect-dialog .ld-detail{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+  .connect-dialog .hint{margin:14px 0 0;font-size:12px}
+  @keyframes ld-blink{50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){.connect-dialog li[data-state=active]::before{animation:none}}
   /* MIDISTOMP routing (patch_editor.html builds it; shown only with MIDISTOMP) */
   .mst{--mst-text:var(--text);--mst-muted:var(--faint);--mst-line:var(--control-border);--mst-chip:var(--surface-raised);--mst-lane:rgba(255,255,255,.025);
     --mst-soft:var(--accent-soft);--mst-accent:var(--accent);--mst-a:#a5adff;--mst-b:#6fd3c1;--mst-warn:var(--warn);--mst-on-warn:#1c1408;
@@ -108,6 +126,7 @@
   .mst-lane.ok{stroke:var(--mst-line);stroke-dasharray:4 4}
   .mst-lane.ok.over{fill:var(--mst-soft);stroke:var(--mst-accent);stroke-dasharray:none}
   .mst-lane-label{font-size:10px;letter-spacing:1.5px;fill:var(--mst-muted)}
+  .mst-ch{font-size:9px;font-weight:700;fill:var(--mst-muted)}
   .mst-wire{fill:none;stroke:var(--mst-text);stroke-linecap:round;transition:stroke-width .12s,stroke-opacity .12s}
   .mst-wire.a{stroke:var(--mst-a)} .mst-wire.b{stroke:var(--mst-b)}
   .mst-wire:not(.unknown):not(.silent){stroke-dasharray:1 7;animation:mst-flow .9s linear infinite}
