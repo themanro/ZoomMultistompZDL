@@ -1361,7 +1361,7 @@ async function connect(){
     connecting=true;
     try{ await reread(); } finally{ connecting=false; }
     const g1=!patch&&g1Name(lastBadBytes);
-    loaderStep("patch",patch||g1?"done":"fail",patch?patch.name:g1?g1+" · effects not mapped yet":"no reply");
+    loaderStep("patch",patch||g1?"done":"fail",patch?patch.name+(patch.g1?" · read-only":""):g1||"no reply");
     // Then everything else, so one Connect fills the editor: the effects on the pedal (quiet), then all 50
     // patches. Reading a stored patch means a program change to it, so the pedal plays each one for a moment:
     // the dialog says to turn the amp down first.
@@ -1394,7 +1394,11 @@ async function reread(){                        // explicit: await the dump and 
     lastMaterializedProg = curProg;
     replayParams([0,1,2], `on re-read of patch ${progLabel()}`);
     banner("Re-read \u201c"+patch.name+"\u201d from the pedal \u2014 PE now matches the hardware."); }
-  else if(lastBadDump&&g1Name(lastBadBytes)!=null) banner("This pedal is playing \u201c"+g1Name(lastBadBytes)+"\u201d. Its patches list by name, but their effects aren\u2019t mapped for this model yet, so they can\u2019t be shown or edited (issue #13).");
+  else if(lastBadDump&&g1Decode(lastBadBytes)){
+    // A G1on: shown, not written (READ_ONLY); rawFromPedal stays unset, so nothing re-encodes it as an MS-70CDR patch.
+    dirty.clear(); rawPatch=null; rawFromPedal=null; patch=g1Decode(lastBadBytes); editModeActive=false; render();
+    log("re-read OK (G1on, read-only): "+patch.name);
+  }
   else if(lastBadDump) banner("The pedal sent its patch ("+lastBadDump+" bytes), but this editor reads only the MS-70CDR's 146-byte patches, so it can't show it yet. Click Copy diag (in Diagnostics) and post it in an issue: that dump is what's needed to map this pedal.");
   else log("re-read: NO dump. MIDI msgs received since connect = "+rxCount
            +(rxCount===0?" (0 = we're not receiving — wrong IN port, or Effect Manager has the port)"
@@ -1925,13 +1929,31 @@ function storeTo(slotNum){
 // throws away the buffer the PREVIOUS apply just wrote. That is why successive
 // applies appeared to reset each other's values.
 // The G1on's patch (device 0x63, firmware 1.21; issue #13): 134 bytes, its 128 data bytes packed 7 in 8
-// (each group's first byte holds the next seven's top bits, lowest first) into 112: five 18-byte slots,
-// settings at 90-100, then the name at 101-110. Read off 16 of its dumps (1 December 2026). Its effect IDs
-// don't sit where the MS-70CDR's do and aren't mapped yet, so these patches list by name only.
+// (each group's first byte holds the next seven's top bits, first byte's in bit 6) into 112: five 18-byte
+// slots, settings at 90-100, then the name at 101-110. A slot: bit 0 on, bits 1-7 the effect number's low
+// seven bits and bits 8-10 its next three, bits 25-29 the group; the knobs where the MS-70CDR has them, one
+// bit later. Read off the reporter's dumps (1 December 2026): six with one change each decoded to the right
+// effect (ZNR 1/80, Booster 3/8, TapeEcho3 8/208, MonoPitch 6/304) with every knob at its default, and Booster's
+// Gain 80 -> 81 moved knob 1. Read-only: the G1on's writes aren't mapped.
 function g1Unpack(raw){
   const u=[];
-  for(let i=5;i<133;i+=8){const h=raw[i];for(let j=1;j<8;j++)u.push(raw[i+j]|((h>>(j-1))&1)<<7);}
+  for(let i=5;i<133;i+=8){const h=raw[i];for(let j=1;j<8;j++)u.push(raw[i+j]|((h>>(7-j))&1)<<7);}
   return u;
+}
+const G1_KNOBS=[[30,12],[43,11],[56,11],[69,8],[77,8],[85,8],[93,8],[101,9],[129,8]];
+// A G1on patch in the editor's shape (decodePatch): six slots of [on, effect ID as the DB has it, knobs 1-9].
+function g1Decode(raw){
+  const name=g1Name(raw);if(name==null)return null;
+  const u=g1Unpack(raw), p={name,fx:[],maxfx:5,curfx:0,dsp:0,g1:true};
+  for(let s=0;s<6;s++){
+    if(s===5){p.fx.push(Array(11).fill(0));continue;}
+    const b=u.slice(18*s,18*s+18), bit=n=>(b[n>>3]>>(n&7))&1;
+    const field=(a,w)=>{let v=0;for(let k=w-1;k>=0;k--)v=v*2+bit(a+k);return v;};
+    const gid=(b[3]>>1)&31, fx=(b[0]>>1)|((b[1]&7)<<7);
+    const id=gid||fx?(((fx&63)<<17)|(((fx>>6)&1)<<30)|(((fx>>7)&7)<<8)|(gid<<1))>>>0:0;
+    p.fx.push([b[0]&1,id,...G1_KNOBS.map(([a,w])=>field(a,w))]);
+  }
+  return p;
 }
 function g1Name(raw){
   if(!raw||raw.length!==134||raw[0]!==0xf0||raw[4]!==0x28)return null;
@@ -1967,8 +1989,8 @@ async function readAll(){
     loaderProgress("bank",i,50);
     const d=await readOnce(i,45,900);
     libraryRaw[i]=d; library[i]=d?decodePatch(d):null; noteSeenIds(d);
-    const g1=!d&&g1Name(badBank[i]);          // a G1on patch: its name, effects not mapped yet
-    if(g1!=null&&g1!==false)library[i]={...emptyPatch(),name:g1,unmapped:true};
+    const g1=!d&&g1Decode(badBank[i]);        // a G1on patch (read-only)
+    if(g1)library[i]=g1;
     renderLibrary();                          // progressive fill
     loaderProgress("bank",i+1,50,library[i]?library[i].name:"no reply");
     if(!library[i]) miss.push(i);

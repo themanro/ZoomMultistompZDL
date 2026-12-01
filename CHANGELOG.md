@@ -7,6 +7,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Editor
+- **G1on patches show their effects (#13):** read-only, with each slot's effect,
+  on/off and knob values. The G1on stores the effect number in the slot's first
+  bytes and the group three bytes later, with the knobs one bit later than the
+  MS-70CDR's; six single-change dumps from the reporter decoded to the right
+  effects with every knob at its default.
 - **Connect reads the effects and patches again:** both reads were turned away by
   the MIDI lock Connect already holds, so Connect stopped after the current patch.
 - **Drag any effect to any lane:** a move that would break slot order (an effect
