@@ -17,9 +17,19 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   pedal's effect files and their IDs, and each slot's menu then lists those (plus
   whatever the slot already plays). Zoom's own effects are remembered in this
   browser per model, so a stock pedal's ~140 files are read once.
+- **Patch numbers on MIDISTOMP:** its PROG CH START NO. (default 1) loads patch 1
+  on program change 1 and drops program change 0, so the editor's Zoom numbering
+  read every patch one late and never patch 1: a renamed patch 1 showed in row 2,
+  and row 1 showed whatever the pedal was playing. Program changes now follow
+  MIDISTOMP's numbering and MIDI channel (PC start in the Routing panel, for a
+  pedal set to 0).
+- **The routing diagram:** IN → Pre → [ROUTE] → Bus A ‖ Bus B → [MIX] → Post → OUT,
+  each effect a block in its lane, read from the patch. Drag a block to another lane
+  (or use the arrow keys); empty slots follow and aren't drawn. Wires follow the
+  levels, Send, crossfade, mutes and solo; M and S on each bus; click a node for its
+  controls. It fills the panel's width.
 - **Clear all patches checks its work:** it reads every patch back and writes one
-  that isn't Empty once more, then names any still not Empty. On an MS-70CDR,
-  patch 1 had kept its name after a clear with nothing to say so.
+  that isn't Empty once more, then names any still not Empty.
 - An effect file whose header didn't read is read again on the next scan, rather
   than shown as "another effect" until the page is reloaded.
 - **Set up a pedal from scratch:** **Clear all patches…** (Settings → Advanced →

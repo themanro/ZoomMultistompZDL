@@ -486,3 +486,38 @@ test('MIDISTOMP routing CCs land on the setting chosen, scaled as its mixer.S do
  assert.equal(c.mstSetting(84,150),100);assert.equal(c.mstSetting(127,150),150);assert.equal(c.mstSetting(0,150),0);
  assert.equal(c.mstPan(c.mstSetting(c.mstValue(50,100),100)),'AB');assert.equal(c.mstPan(c.mstSetting(64,100)),'B2');assert.equal(c.mstPan(0),'A100');assert.equal(c.mstPan(100),'B100');assert.equal(c.mstPan(25),'A50');
 });
+test('MIDISTOMP routing: lanes and the dump’s mixer bits read and write as pages.c does; lanes stay in slot order',()=>{
+ const c=context();
+ vm.runInContext(src.split('\n').find(l=>l.startsWith('const MS_ROUTE='))+'\n'+fn('mstFromDump')+'\n'+fn('mstToDump')+'\n'+fn('mstCanMove')+'\n'+fn('mstMoveZones')+';this.api={mstFromDump,mstToDump,mstCanMove,mstMoveZones};',c);
+ const {mstFromDump,mstToDump,mstCanMove,mstMoveZones}=c.api;
+ const base=Array.from({length:146},(_,i)=>i<5||i===145?[0xf0,0x52,0,0x61,0x28][i]??0xf7:(i*37+11)&0x7f);
+ // A stock patch (byte 17 all 0): every slot Pre, R levels unity, Stereo, nothing muted.
+ const stock=base.slice();for(const i of [25,46,66,87,107,128])stock[i]=0;
+ assert.deepEqual(JSON.parse(JSON.stringify(mstFromDump(stock))),{zones:[0,0,0,0,0,0],inR:100,mR:100,out:0,muteA:0,muteB:0,solo:0});
+ const v={inR:120,mR:80,out:2,muteA:1,muteB:0,solo:2};
+ const d=mstToDump(base,[0,1,1,2,3,3],v);
+ assert.deepEqual(JSON.parse(JSON.stringify(mstFromDump(d))),{zones:[0,1,1,2,3,3],...v});
+ for(let k=0;k<146;k++)if(![25,46,66,87,107,128].includes(k))assert.equal(d[k],base[k],'byte '+k);
+ for(const i of [25,46,66,87,107,128])assert(d[i]<128);
+ assert.equal((d[128]>>6)&1,1);   // the 5-bit chunk layout marker
+ // Moves that keep each lane's slots together are allowed; one that would split a lane isn't.
+ const z=[0,1,1,2,3,3];
+ assert.equal(mstCanMove(z,2,2),true);assert.equal(mstCanMove(z,1,2),false);assert.equal(mstCanMove(z,0,1),true);
+ assert.equal(mstCanMove(z,3,3),true);assert.equal(mstCanMove(z,4,2),true);assert.equal(mstCanMove(z,5,0),false);
+ // Empty slots play nothing: they don't block a move and go along with it (two effects, four empties, all Pre).
+ const pre=[0,0,0,0,0,0],empty=[false,false,true,true,true,true];
+ assert.equal(mstCanMove(pre,1,1),false);assert.equal(mstCanMove(pre,1,1,empty),true);
+ assert.deepEqual(Array.from(mstMoveZones(pre,1,1,empty)),[0,1,1,1,1,1]);
+ assert.deepEqual(Array.from(mstMoveZones([0,1,1,1,1,1],1,2,empty)),[0,2,2,2,2,2]);
+ assert.deepEqual(Array.from(mstMoveZones([0,2,2,2,2,2],0,1,empty)),[1,2,2,2,2,2]);
+ // An effect still can't jump over another: Deform past Cloud.
+ assert.equal(mstCanMove([0,1,1,1,1,1],0,2,empty),false);
+});
+test('program changes follow MIDISTOMP’s PROG CH START NO.: PC 1 loads patch 1 there, PC 0 on Zoom’s firmware',()=>{
+ let start=null;const c=context({localStorage:{getItem:k=>k==='pe_mst_pcstart'?start:k==='pe_mst_channel'?'3':null}});
+ vm.runInContext(fn('pcStartsAt1')+'\n'+fn('pcMessage')+';var PEDAL_ID=null;',c);
+ c.PEDAL_ID={id:0x61,midistomp:null};assert.deepEqual(Array.from(c.pcMessage(0)),[0xc0,0]);assert.deepEqual(Array.from(c.pcMessage(49)),[0xc0,49]);
+ c.PEDAL_ID={id:0x61,midistomp:'2.0.4'};
+ assert.deepEqual(Array.from(c.pcMessage(0)),[0xc2,1]);assert.deepEqual(Array.from(c.pcMessage(49)),[0xc2,50]);
+ start='0';assert.deepEqual(Array.from(c.pcMessage(0)),[0xc2,0]);
+});

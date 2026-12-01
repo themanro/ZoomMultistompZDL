@@ -272,20 +272,60 @@
   h1{font-size:19px; margin:0 0 2px; letter-spacing:2px; text-transform:uppercase; font-weight:400;}
   .sub{color:var(--ink-soft); font-size:12px; margin:0 0 14px; text-transform:uppercase; letter-spacing:1px;}
   .bar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px;}
-  .mst{margin-top:14px;background:var(--panel);border:var(--b) solid var(--ink-soft);border-radius:var(--radius,0);padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
-  .mst-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
-  .mst-head h2{margin:0;font-size:14px;letter-spacing:1.5px;text-transform:uppercase}
-  .mst-head .hint{margin:0;max-width:72ch}
-  .mst-setup{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;font-size:13px}
-  .mst-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
-  .mst-group{border:1px solid var(--ink-soft);border-radius:8px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;min-width:0}
-  .mst-group h3{margin:0 0 2px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
-  .mst-row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;align-items:center;gap:8px;font-size:13px}
-  .mst-row input[type=range]{width:100%;min-width:0;accent-color:var(--accent)}
-  .mst-row select{width:100%;min-width:0}
-  .mst-row output{font-family:var(--mono,monospace);font-variant-numeric:tabular-nums;text-align:right;color:var(--dim)}
-  .mst-row output.set{color:inherit}
-  .mst-row select{grid-column:2/4}
+  .mst{--mst-text:var(--ink);--mst-muted:var(--ink-soft);--mst-line:var(--ink-soft);--mst-chip:var(--paper);--mst-lane:rgba(11,26,39,.06);
+    --mst-soft:rgba(23,143,91,.16);--mst-accent:var(--good);--mst-a:#2747c9;--mst-b:#b0367a;--mst-warn:#c9364c;--mst-on-warn:#fff;
+    --mst-font:inherit;--mst-mono:ui-monospace,monospace;
+    margin-top:14px;background:var(--panel);border:var(--b) solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px}
+  .mst-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+  .mst-head h2{margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mst-muted)}
+  .mst-setup{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mst-muted)}
+  .mst-setup label{display:flex;align-items:center;gap:6px}
+  .mst-setup select{padding-top:2px;padding-bottom:2px;font-size:12px}
+  .mst-diagram{overflow-x:auto;overscroll-behavior-x:contain;margin:0 -4px;padding:4px}
+  .mst-diagram svg{display:block;font-family:var(--mst-font);touch-action:none;user-select:none}
+  .mst-lane{fill:var(--mst-lane);stroke:transparent;stroke-width:1.5;transition:fill .15s,stroke .15s}
+  .mst-lane.ok{stroke:var(--mst-line);stroke-dasharray:4 4}
+  .mst-lane.ok.over{fill:var(--mst-soft);stroke:var(--mst-accent);stroke-dasharray:none}
+  .mst-lane-label{font-size:10px;letter-spacing:1.5px;fill:var(--mst-muted)}
+  .mst-wire{fill:none;stroke:var(--mst-text);stroke-linecap:round;transition:stroke-width .12s,stroke-opacity .12s}
+  .mst-wire.a{stroke:var(--mst-a)} .mst-wire.b{stroke:var(--mst-b)}
+  .mst-wire:not(.unknown):not(.silent){stroke-dasharray:1 7;animation:mst-flow .9s linear infinite}
+  .mst-wire.unknown{stroke-dasharray:5 5}
+  .mst-wire.muted,.mst-wire.silent{stroke-dasharray:2 6}
+  @keyframes mst-flow{to{stroke-dashoffset:-8}}
+  @media (prefers-reduced-motion:reduce){.mst-wire:not(.unknown):not(.silent){animation:none;stroke-dasharray:none}}
+  .mst-node{cursor:pointer;outline:none}
+  .mst-node circle,.mst-node rect{fill:var(--mst-chip);stroke:var(--mst-line);stroke-width:1.5}
+  .mst-node.sel circle,.mst-node.sel rect{stroke:var(--mst-accent);stroke-width:2.5}
+  .mst-node.dim{opacity:.45}
+  .mst-node-label{font-size:10px;letter-spacing:1.5px;text-anchor:middle;fill:var(--mst-text)}
+  .mst-node-sub{font-size:10px;text-anchor:middle;fill:var(--mst-muted);font-family:var(--mst-mono)}
+  .mst-bus,.mst-ms{cursor:pointer;outline:none}
+  .mst-bus rect{fill:var(--mst-chip);stroke:var(--mst-line)}
+  .mst-bus.a rect{stroke:var(--mst-a)} .mst-bus.b rect{stroke:var(--mst-b)}
+  .mst-bus.sel rect{stroke-width:2.5}
+  .mst-bus-letter{font-size:11px;font-weight:700;text-anchor:middle;fill:var(--mst-text)}
+  .mst-ms rect{fill:transparent;stroke:var(--mst-line)}
+  .mst-ms text{font-size:10px;font-weight:700;text-anchor:middle;fill:var(--mst-muted)}
+  .mst-ms.on rect{fill:var(--mst-warn);stroke:var(--mst-warn)} .mst-ms.on text{fill:var(--mst-on-warn)}
+  .mst-chip{cursor:grab;outline:none}
+  .mst-chip rect{fill:var(--mst-chip);stroke:var(--mst-line);stroke-width:1.5}
+  .mst-chip.z1 rect{stroke:var(--mst-a)} .mst-chip.z2 rect{stroke:var(--mst-b)}
+  .mst-chip.off{opacity:.55} .mst-chip.empty rect{fill:transparent;stroke-dasharray:3 4}
+  .mst-chip.dragging{cursor:grabbing;opacity:.9} .mst-chip.dragging rect{stroke:var(--mst-accent);stroke-width:2}
+  .mst-chip-slot{font-size:9px;fill:var(--mst-muted);font-family:var(--mst-mono)}
+  .mst-chip-name{font-size:12px;fill:var(--mst-text)}
+  .mst-chip:focus-visible rect,.mst-node:focus-visible circle,.mst-node:focus-visible rect,.mst-bus:focus-visible rect,.mst-ms:focus-visible rect{stroke:var(--mst-accent);stroke-width:2.5}
+  .mst-inspector{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 18px;align-items:center}
+  .mst-inspector h3{grid-column:1/-1;margin:0;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mst-muted)}
+  .mst-inspector .hint{grid-column:1/-1;margin:0}
+  .mst-row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.4em;align-items:center;gap:8px;font-size:13px}
+  .mst-row input[type=range]{width:100%;min-width:0;accent-color:var(--mst-accent)}
+  .mst-row select{grid-column:2/4;width:100%;min-width:0}
+  .mst-row output{font-family:var(--mst-mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--mst-muted)}
+  .mst-row output.set{color:var(--mst-text)}
+  .mst-note{margin:0;font-size:12px}
+  .mst.busy .mst-diagram{opacity:.6;pointer-events:none}
   .panel{background:var(--lcd-lit); border:var(--b) solid var(--ink); box-shadow:5px 5px 0 var(--ink); padding:12px;}
   button,select,input[type=text]{
     background:var(--lcd); color:var(--ink); border:var(--b) solid var(--ink); box-shadow:3px 3px 0 var(--ink);
@@ -1092,10 +1132,20 @@ let nextSend=0;
 // is not enough when the consequence is a scrambled patch on hardware nobody has
 // mapped.
 const WRITE_CMDS=new Set([0x28,0x31,0x32,0x33]);
+// The program change that loads patch i (0-49). MIDISTOMP's PROG CH START NO. (SETTINGS > MIDI, default 1)
+// makes PC 1 load patch 1 and drops PC 0 (asm/midi_settings/settings.S midi_gate); Zoom's firmware loads
+// patch i+1 on PC i. Sending Zoom's numbers to MIDISTOMP loaded the patch before the one meant and never
+// patch 1 (an MS-70CDR on 2.0.4.2, 1 December 2026: patch 2's row showed patch 1). Its MIDI CHANNEL applies.
+function pcStartsAt1(){try{return localStorage.getItem("pe_mst_pcstart")!=="0";}catch(e){return true;}}
+function pcMessage(i){
+  if(!(PEDAL_ID&&PEDAL_ID.midistomp))return [0xc0,i];
+  let ch=0;try{ch=Math.max(0,(+localStorage.getItem("pe_mst_channel")||1)-1);}catch(e){}
+  return [0xc0|ch,pcStartsAt1()?i+1:i];
+}
 function send(bytes){
   if(!midiOut) return;
   if(actionCancelled&&midiActionActive) throw new Error("Patch changed on the pedal during this operation. Re-read before retrying.");
-  if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; cancelDump();}
+  if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; cancelDump(); bytes=pcMessage(bytes[1]);}
   if(READ_ONLY && bytes.length>4 && bytes[0]===0xf0 && bytes[1]===0x52 && WRITE_CMDS.has(bytes[4])){
     log(`blocked a write (cmd 0x${bytes[4].toString(16)}) — this pedal reports device `
        +`0x${DEVID.toString(16)}, and the patch layout here is mapped only for the `
@@ -1880,8 +1930,9 @@ async function clearBank(){
   if(!confirm("Erase ALL 50 patches on the pedal? Each becomes an Empty patch, and this can't be undone here: click Backup bank first if you might want them back.\n\nErase all 50?"))return;
   busy=true; busySince=performance.now();
   const raw=encodePatch(emptyPatch());
-  // Each patch is read back, and one that isn't Empty is written once more: on Roman's pedal
-  // (30 Nov 2026) patch 1 kept its name after a clear, with nothing to say so.
+  // Each patch is read back, and one that isn't Empty is written once more, so a write the pedal
+  // didn't keep is caught. (Patch 1 "keeping its name" on 30 Nov 2026 was the program-change numbering
+  // on MIDISTOMP, pcMessage: the read showed the edit buffer, not patch 1.)
   const isEmpty=d=>{ if(!d)return false; const p=decodePatch(d); return p.name==="Empty"&&p.fx.every(f=>!(f[1]>>>0)); };
   let left=[],wrong=new Set();
   const cur=curProg;
@@ -3071,32 +3122,44 @@ $("sendall").onclick=midiAction(sendFullPatch);
 // Original MS-70CDR tuner CC documented by g200kg/zoom-ms-utility,
 // midimessage.md. Tuner output (bypass/mute) is a pedal setting. No state
 // indicator: we cannot reliably observe a physical tuner exit.
-/* ---------- MIDISTOMP: routing and tap tempo over MIDI CC -------------------
+/* ---------- MIDISTOMP: the effect chain's routing, and tap tempo -------------
    Shown only while a pedal running MIDISTOMP is connected (its tag in the identity
-   reply). MIDISTOMP's CC chart (user guide section 8; asm/mixer/mixer.S in v2.0.4.2):
-   CC 85-101 set the EFFECT CHAIN routing, 0-127 scaled to each setting's range as
-   (value x max + 63) / 127; CC 82 at 64-127 taps the tempo once. The pedal can't
-   report its routing over USB yet (that needs MIDISTOMP's SysEx, its PR #64), so a
-   control shows "—" until it is moved here, and sends only then. STORE, or AUTO
-   SAVE, keeps the routing in the patch, as on the pedal. */
-const MST_LEVEL=150, MST_PAN=100;
-const MST_GROUPS=[
-  ["IN",[{cc:88,label:"Input",max:MST_LEVEL,hint:"Input Level (Split input: Input L)"},
-         {cc:96,label:"Input R",max:MST_LEVEL,hint:"Split input only"}]],
-  ["[ROUTE]",[{cc:93,label:"Mode",mode:true},
-         {cc:85,label:"Send",max:MST_PAN,pan:true,hint:"The send: A ↔ B, centre = both full"},
-         {cc:89,label:"Bus A",max:MST_LEVEL},{cc:90,label:"Bus B",max:MST_LEVEL}]],
-  ["[MIX]",[{cc:86,label:"Crossfade",max:MST_PAN,pan:true},
-         {cc:98,label:"Output",max:2,options:["Stereo","Mono","Split"]},
-         {cc:94,label:"Curve",max:2,options:["Smooth","DJ","Cut"]},
-         {cc:91,label:"Bus A",max:MST_LEVEL},{cc:92,label:"Bus B",max:MST_LEVEL},
-         {cc:95,label:"Phase B",max:1,options:["Normal","Invert"]},
-         {cc:99,label:"Mute A",max:1,options:["Off","On"]},{cc:100,label:"Mute B",max:1,options:["Off","On"]},
-         {cc:101,label:"Solo",max:2,options:["Off","A","B"]}]],
-  ["OUT",[{cc:87,label:"Master",max:MST_LEVEL,hint:"Master Level (Split output: Master L)"},
-         {cc:97,label:"Master R",max:MST_LEVEL,hint:"Split output only"}]],
-];
+   reply). From MIDISTOMP 2.0.4.2's source (asm/mixer: chain.h, engine.c, pages.c,
+   mixer.S) and its user guide:
+   - The signal runs IN → Pre → [ROUTE] → Bus A ‖ Bus B → [MIX] → Post → OUT. Each
+     slot sits in one zone (0 Pre, 1 A, 2 B, 3 Post), and the pedal keeps zones in
+     slot order (chain_keys.c: "a zone's effects are consecutive slots").
+   - The patch dump carries the zones and part of the mixer: byte 17 of each slot
+     block (raw MS_ROUTE), bits 0-1 the zone, bits 2-6 a 5-bit chunk of a 22-bit word
+     (Input R ^ 100, Master R ^ 100, Output, Mute A, Mute B, Solo). Those are read
+     from every dump. Mode, Send, the levels, Crossfade, Curve and Phase B live in
+     the pedal's record 50, which USB can't read yet (MIDISTOMP PR #64): they show
+     as not read until set here.
+   - CC 85-101 set the mixer, 0-127 scaled as (value x max + 63) / 127; CC 82 taps
+     the tempo. A zone moves by writing the dump back with only its two bits changed:
+     the effect IDs and the name stay, so the patch keeps its record 50 entry. */
 const MST_MODES=["Serial","Parallel","Split","Mono Serial"];
+const MST={
+  in:{cc:88,max:150,label:"Input"},            inR:{cc:96,max:150,label:"Input R"},
+  mode:{cc:93,label:"Mode",options:MST_MODES},  send:{cc:85,max:100,label:"Send",pan:true},
+  ra:{cc:89,max:150,label:"Send to A"},         rb:{cc:90,max:150,label:"Send to B"},
+  xf:{cc:86,max:100,label:"Crossfade",pan:true},
+  curve:{cc:94,max:2,label:"Curve",options:["Smooth","DJ","Cut"]},
+  out:{cc:98,max:2,label:"Output",options:["Stereo","Mono","Split"]},
+  ma:{cc:91,max:150,label:"Mix A"},             mb:{cc:92,max:150,label:"Mix B"},
+  phase:{cc:95,max:1,label:"Phase B",options:["Normal","Invert"]},
+  muteA:{cc:99,max:1,label:"Mute A",options:["Off","On"]}, muteB:{cc:100,max:1,label:"Mute B",options:["Off","On"]},
+  solo:{cc:101,max:2,label:"Solo",options:["Off","A","B"]},
+  master:{cc:87,max:150,label:"Master"},       mR:{cc:97,max:150,label:"Master R"},
+};
+// The pedal's defaults (mixer.S DEFAULTS), drawn while a setting is not read.
+const MST_DEFAULT={mode:0,send:50,in:100,ra:100,rb:100,xf:50,master:100,curve:1,ma:100,mb:100,phase:0,inR:100,mR:100,out:0,muteA:0,muteB:0,solo:0};
+// Kept in the pedal's record 50: not in the dump, so forgotten on another patch.
+const MST_R50=["mode","send","in","ra","rb","xf","master","curve","ma","mb","phase"];
+// What each node's panel holds.
+const MST_NODES={in:["in","inR"],route:["mode","send"],a:["ra","ma","muteA","solo"],b:["rb","mb","muteB","phase","solo"],mix:["xf","curve","out"],out:["master","mR"]};
+const MST_NODE_NAMES={in:"Input",route:"[ROUTE]",a:"Bus A",b:"Bus B",mix:"[MIX]",out:"Output"};
+const MST_ZONES=["Pre","Bus A","Bus B","Post"];
 // MIDISTOMP's scaling, exactly as mixer.S computes it (the /127 is a multiply by 259 and a shift).
 const mstSetting=(v,max)=>Math.min(max,((v*max+63)*259)>>>15);
 // The CC value that gives setting t: of the values that do, the one nearest t's share of 127.
@@ -3106,118 +3169,410 @@ function mstValue(t,max){
   return best<0?Math.round(t*127/max):best;
 }
 const mstPan=x=>x===50?"AB":(x<50?"A":"B")+2*Math.abs(x-50);
+// The zones and the dump's part of the mixer, as pages.c mix_get reads them.
+function mstFromDump(raw){
+  if(!raw||raw.length<146)return null;
+  const b=MS_ROUTE.map(i=>raw[i]&0x7f), v2=(b[5]>>6)&1;
+  let w=0;
+  for(let i=0;i<6;i++)w+=v2?((b[i]>>2)&31)*2**(5*i):((b[i]>>2)&31)*2**(6*i);
+  const bit=(n,k)=>Math.floor(w/2**n)%2**k;
+  return {zones:b.map(x=>x&3),inR:bit(0,8)^100,mR:bit(8,8)^100,out:bit(16,2),muteA:bit(18,1),muteB:bit(19,1),solo:bit(20,2)};
+}
+// Byte 17 of each block as pages.c mix_put writes it: the zone, then the 22-bit word in 5-bit chunks, and
+// bit 6 of block 6 marking that layout. Written from what the editor holds, so a mute, solo or Output
+// set by CC since the last read isn't undone by writing an older dump.
+function mstToDump(raw,zones,v){
+  const d=raw.slice();
+  const w=((v.inR^100)&255)+((v.mR^100)&255)*2**8+(v.out&3)*2**16+(v.muteA&1)*2**18+(v.muteB&1)*2**19+(v.solo&3)*2**20;
+  for(let i=0;i<6;i++){
+    const chunk=Math.floor(w/2**(5*i))%32|(i===5?16:0);
+    d[MS_ROUTE[i]]=(zones[i]&3)|chunk<<2;
+  }
+  return d;
+}
+// A zone change that keeps every zone's effects consecutive, in Pre, A, B, Post order. Empty slots
+// (`empty`) play nothing, so they don't block a move: mstMoveZones takes them along.
+function mstCanMove(zones,s,z,empty=[]){
+  for(let i=0;i<6;i++){if(empty[i]||i===s)continue;if(i<s&&zones[i]>z)return false;if(i>s&&zones[i]<z)return false;}
+  return true;
+}
+function mstMoveZones(zones,s,z,empty=[]){
+  const out=zones.slice();out[s]=z;
+  for(let i=0;i<6;i++)if(empty[i]&&i!==s){if(i<s&&out[i]>z)out[i]=z;if(i>s&&out[i]<z)out[i]=z;}
+  return out;
+}
+const mstEmpty=()=>Array.from({length:6},(_,s)=>!(patch&&patch.fx[s]&&(patch.fx[s][1]>>>0)));
+// Gains for the drawing, as engine.c computes them (0-1.5).
+function mstGains(v){
+  const pct=k=>v[k]/100, par=v.mode===1||v.mode===2;
+  const g={in:pct("in"),out:pct("master"),par};
+  if(!par)return g;
+  const x=pct("send");
+  g.sendA=(v.mode===2?1:Math.min(1,2-2*x))*pct("ra");
+  g.sendB=(v.mode===2?1:Math.min(1,2*x))*pct("rb");
+  const y=pct("xf");let xa,xb;
+  if(v.out===2)xa=xb=1;
+  else if(v.curve===2){xa=v.xf===100?0:1;xb=v.xf===0?0:1;}
+  else if(v.curve===0){xa=Math.cos(y*Math.PI/2);xb=Math.sin(y*Math.PI/2);}
+  else{xa=Math.min(1,2-2*y);xb=Math.min(1,2*y);}
+  const muteA=v.solo===2||(v.solo!==1&&v.muteA), muteB=v.solo===1||(v.solo!==2&&v.muteB);
+  g.mixA=muteA?0:xa*pct("ma");g.mixB=muteB?0:xb*pct("mb");
+  g.muteA=muteA;g.muteB=muteB;
+  return g;
+}
 const mstPref=(k,d)=>{try{const v=localStorage.getItem("pe_mst_"+k);return v==null?d:v;}catch(e){return d;}};
 const mstSave=(k,v)=>{try{localStorage.setItem("pe_mst_"+k,v);}catch(e){}};
-// var and function: updateActionState can run before this part of the script has.
-var mstBuilt=false, mstPatchKey=null, mstTimers=new Map();
+// var and function declarations: updateActionState can run before this part of the script has.
+var mstBuilt=false, mstPatchKey=null, mstTimers=new Map(), mstRaw=null, mstSel="route";
+var mstVal=null, mstKnown=null, mstZones=null;
 function mstOn(){return !!(PEDAL_ID&&PEDAL_ID.midistomp)&&!!midiOut&&midiOut.state!=="disconnected"&&!READ_ONLY;}
+function mstReset(){mstVal={...MST_DEFAULT};mstKnown={};mstZones=null;mstRaw=null;}
+const mstStereo=()=>mstPref("input","mono")==="stereo";
+const mstMax=k=>k==="mode"?(mstStereo()?3:1):MST[k].max;
 // The pedal's MIDI CHANNEL: OMNI takes any, so channel 1 is sent then.
 const mstChannel=()=>Math.max(0,(+mstPref("channel","0")||1)-1);
-function mstSend(cc,v){
-  if(!mstOn())return;
-  send([0xb0|mstChannel(),cc,v&0x7f]);
-}
+function mstSend(cc,v){if(mstOn())send([0xb0|mstChannel(),cc,v&0x7f]);}
 // Sliders send at most every 40 ms while dragged, and always their last value.
 function mstSendSoon(cc,v){
   const t=mstTimers.get(cc);
   if(t){t.v=v;return;}
   mstSend(cc,v);
-  const entry={v};
+  const entry={v,sent:v};
   entry.timer=setTimeout(function again(){
-    if(entry.v!==entry.sent&&entry.v!==undefined){mstSend(cc,entry.v);entry.sent=entry.v;entry.timer=setTimeout(again,40);}
+    if(entry.v!==entry.sent){mstSend(cc,entry.v);entry.sent=entry.v;entry.timer=setTimeout(again,40);}
     else mstTimers.delete(cc);
   },40);
-  entry.sent=v;mstTimers.set(cc,entry);
+  mstTimers.set(cc,entry);
 }
-function mstTap(){
-  if(!mstOn())return;
-  send([0xb0|mstChannel(),82,127]);send([0xb0|mstChannel(),82,0]);
+function mstTap(){if(!mstOn())return;send([0xb0|mstChannel(),82,127]);send([0xb0|mstChannel(),82,0]);}
+// Set one mixer setting here and on the pedal.
+function mstSet(k,t,{soon=false}={}){
+  const max=mstMax(k), cc=mstValue(t,max);
+  mstVal[k]=mstSetting(cc,max);mstKnown[k]=true;
+  (soon?mstSendSoon:mstSend)(MST[k].cc,cc);
+  mstDraw();if(k==="mode")mstInspector();else mstInspectorValues();
 }
-function mstModeOptions(sel){
-  const stereo=mstPref("input","mono")==="stereo", keep=sel.value;
-  sel.textContent="";
-  const none=document.createElement("option");none.value="";none.textContent="—";none.disabled=true;sel.appendChild(none);
-  MST_MODES.slice(0,stereo?4:2).forEach((m,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=m;sel.appendChild(o);});
-  sel.value=[...sel.options].some(o=>o.value===keep)?keep:"";
+// A patch write makes the pedal load record 50 again: settings set here since the last Store go back,
+// so they are sent once more.
+function mstReplay(){for(const k of MST_R50)if(mstKnown[k])mstSend(MST[k].cc,mstValue(mstVal[k],mstMax(k)));}
+
+/* ---- the drawing ---- */
+const SVGNS="http://www.w3.org/2000/svg";
+function svgEl(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+const MST_CHIP={w:104,h:36,gap:14};
+let mstGeom=null;
+// Parallel and Split fork into two buses; Serial and Mono Serial run the four lanes on one line.
+// Mode not read: drawn as a fork, its wires dashed.
+const mstParallel=()=>!mstKnown.mode||mstVal.mode===1||mstVal.mode===2;
+function mstLayout(){
+  const z=mstZones||[0,0,0,0,0,0], by=[[],[],[],[]], par=mstParallel(), empty=mstEmpty();
+  z.forEach((q,s)=>{if(!empty[s])by[q].push(s);});
+  const H=par?236:170, mid=par?126:96, yA=par?66:mid, yB=par?186:mid;
+  const place=(W,sg)=>{
+    const G=MST_CHIP.gap, span=n=>Math.max(1,n)*(W+G)-G;
+    let x=26;
+    const inX=x+8; x+=44+sg;
+    const preX=x; x+=span(by[0].length)+30+sg;
+    const routeX=x; x+=50+sg;
+    const aX=x; let bX=x;
+    if(par)x+=Math.max(span(by[1].length),span(by[2].length))+30+sg;
+    else{x+=span(by[1].length)+36;bX=x;x+=span(by[2].length)+30+sg;}
+    const mixX=x; x+=50+sg;
+    const postX=x; x+=span(by[3].length)+30+sg;
+    const outX=x+8; x+=40;
+    return {W:x,inX,preX,routeX,aX,bX,mixX,postX,outX,span,cw:W};
+  };
+  // As wide as the panel: blocks grow to 150, then the space between sections does.
+  const avail=Math.max(0,($("mstSvg")&&$("mstSvg").parentElement.clientWidth||0)-8);
+  const cols=Math.max(1,by[0].length,1)+(par?Math.max(by[1].length,by[2].length,1):Math.max(1,by[1].length)+Math.max(1,by[2].length))+Math.max(1,by[3].length);
+  let L=place(MST_CHIP.w,0);
+  if(avail>L.W){
+    const cw=Math.min(150,MST_CHIP.w+(avail-L.W)*0.6/cols);
+    L=place(cw,0);
+    if(avail>L.W)L=place(cw,(avail-L.W)/6);
+  }
+  const W=L.cw,G=MST_CHIP.gap, pos=[];
+  by[0].forEach((s,i)=>pos[s]={x:L.preX+i*(W+G),y:mid});
+  by[1].forEach((s,i)=>pos[s]={x:L.aX+i*(W+G),y:yA});
+  by[2].forEach((s,i)=>pos[s]={x:L.bX+i*(W+G),y:yB});
+  by[3].forEach((s,i)=>pos[s]={x:L.postX+i*(W+G),y:mid});
+  return {...L,H,mid,yA,yB,pos,by,par};
+}
+function mstChipName(s){
+  const f=patch&&patch.fx[s], id=f?f[1]>>>0:0;
+  if(!id)return {name:"empty",on:false,empty:true};
+  const e=BYID[id];
+  return {name:e?e.name:"unknown",on:!!f[0],empty:false};
+}
+function mstWire(parent,d,gain,{known=true,cls=""}={}){
+  const g=Math.max(0,Math.min(1.5,gain));
+  const p=svgEl("path",{d,class:"mst-wire "+cls+(known?"":" unknown")+(g<0.02?" silent":""),
+    "stroke-width":(1.25+2.5*Math.min(1,g)).toFixed(2),"stroke-opacity":(g<0.02?0.18:0.35+0.65*Math.min(1,g)).toFixed(2)},parent);
+  return p;
+}
+function mstDraw(){
+  const svg=$("mstSvg");if(!svg||!mstVal)return;
+  svg.textContent="";
+  const L=mstLayout();mstGeom=L;
+  svg.setAttribute("viewBox",`0 0 ${L.W} ${L.H}`);svg.setAttribute("width",L.W);svg.setAttribute("height",L.H);
+  const v=mstVal, g=mstGains(v), kn=k=>!!mstKnown[k];
+  const modeKnown=kn("mode"), par=L.par, h=MST_CHIP.h/2, CW=L.cw;
+  const wires=svgEl("g",{},svg), nodes=svgEl("g",{},svg), chips=svgEl("g",{},svg);
+  // Lanes: the drop targets, labelled.
+  const lane=(x,y,w,label,zone)=>{
+    svgEl("rect",{x:x-8,y:y-h-9,width:w+16,height:MST_CHIP.h+18,rx:12,class:"mst-lane z"+zone,"data-zone":zone},wires);
+    if(label)svgEl("text",{x:x-2,y:y-h-15,class:"mst-lane-label"},wires).textContent=label;
+  };
+  const busW=Math.max(L.span(L.by[1].length),L.span(L.by[2].length));
+  lane(L.preX,L.mid,L.span(L.by[0].length),"PRE",0);
+  lane(L.aX,L.yA,par?busW:L.span(L.by[1].length),par?"":"BUS A",1);
+  lane(L.bX,L.yB,par?busW:L.span(L.by[2].length),par?"":"BUS B",2);
+  lane(L.postX,L.mid,L.span(L.by[3].length),"POST",3);
+  const seg=(x1,y1,x2,y2,gain,o)=>mstWire(wires,y1===y2?`M${x1} ${y1}H${x2}`:`M${x1} ${y1}C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}`,gain,o);
+  const gIn=g.in;
+  seg(L.inX+10,L.mid,L.routeX-16,L.mid,gIn,{known:kn("in")});
+  if(par){
+    // Mode not read: the fork is drawn with the pedal's defaults, dashed.
+    const gg=g.par?g:mstGains({...v,mode:1});
+    const kA=modeKnown&&kn("send")&&kn("ra"), kB=modeKnown&&kn("send")&&kn("rb"), kM=modeKnown&&kn("xf")&&kn("curve");
+    const end=L.aX+busW;
+    seg(L.routeX+16,L.mid,L.aX-8,L.yA,gIn*gg.sendA,{known:kA,cls:"a"});
+    seg(L.aX-8,L.yA,end+8,L.yA,gIn*gg.sendA,{known:kA,cls:"a"});
+    seg(L.routeX+16,L.mid,L.bX-8,L.yB,gIn*gg.sendB,{known:kB,cls:"b"});
+    seg(L.bX-8,L.yB,end+8,L.yB,gIn*gg.sendB,{known:kB,cls:"b"});
+    seg(end+8,L.yA,L.mixX-16,L.mid,gIn*gg.sendA*gg.mixA,{known:kA&&kM&&kn("ma"),cls:"a"+(gg.muteA?" muted":"")});
+    seg(end+8,L.yB,L.mixX-16,L.mid,gIn*gg.sendB*gg.mixB,{known:kB&&kM&&kn("mb"),cls:"b"+(gg.muteB?" muted":"")});
+    const after=gIn*Math.max(gg.sendA*gg.mixA,gg.sendB*gg.mixB);
+    seg(L.mixX+16,L.mid,L.outX-10,L.mid,after*gg.out,{known:kA&&kB&&kM&&kn("ma")&&kn("mb")&&kn("master")});
+  }else{
+    // Serial and Mono Serial: one line, the lanes in slot order. Mute, Solo and [MIX] do nothing.
+    seg(L.routeX+16,L.mid,L.mixX-16,L.mid,gIn,{known:kn("in"),cls:"serial"});
+    seg(L.mixX+16,L.mid,L.outX-10,L.mid,gIn*g.out,{known:kn("in")&&kn("master")});
+  }
+  // Nodes: jacks and the two mixer nodes; each opens its controls.
+  const node=(id,x,y,label,sub,shape,dim)=>{
+    const n=svgEl("g",{class:"mst-node"+(mstSel===id?" sel":"")+(dim?" dim":""),tabindex:0,role:"button","aria-label":MST_NODE_NAMES[id]+" settings","data-node":id},nodes);
+    if(shape==="jack")svgEl("circle",{cx:x,cy:y,r:10},n);
+    else svgEl("rect",{x:x-14,y:y-14,width:28,height:28,rx:7,transform:`rotate(45 ${x} ${y})`},n);
+    svgEl("text",{x,y:y+30,class:"mst-node-label"},n).textContent=label;
+    if(sub)svgEl("text",{x,y:y+43,class:"mst-node-sub"},n).textContent=sub;
+    return n;
+  };
+  node("in",L.inX,L.mid,"IN",kn("in")?String(v.in):"","jack");
+  node("route",L.routeX,L.mid,"ROUTE",modeKnown?MST_MODES[v.mode]:"mode ?","node");
+  node("mix",L.mixX,L.mid,"MIX",par?(kn("xf")?mstPan(v.xf):""):"not in "+MST_MODES[v.mode],"node",!par);
+  node("out",L.outX,L.mid,"OUT",kn("master")?String(v.master):"","jack");
+  // Bus labels with mute and solo, like a mixer strip.
+  const busTag=(id,y,letter,mute,soloOn)=>{
+    const t=svgEl("g",{class:"mst-bus "+id+(mstSel===id?" sel":""),"data-node":id,tabindex:0,role:"button","aria-label":MST_NODE_NAMES[id]+" settings"},nodes);
+    const x=L.aX-8, yy=y-h-16;
+    svgEl("rect",{x,y:yy-11,width:22,height:16,rx:4},t);
+    svgEl("text",{x:x+11,y:yy+1,class:"mst-bus-letter"},t).textContent=letter;
+    const btn=(dx,txt,on,key,val,title)=>{
+      const b=svgEl("g",{class:"mst-ms"+(on?" on":""),tabindex:0,role:"button","aria-pressed":String(!!on),"aria-label":title,"data-set":key,"data-val":String(val)},nodes);
+      svgEl("rect",{x:x+dx,y:yy-11,width:18,height:16,rx:4},b);
+      svgEl("text",{x:x+dx+9,y:yy+1},b).textContent=txt;
+    };
+    btn(28,"M",mute,id==="a"?"muteA":"muteB",mute?0:1,"Mute "+MST_NODE_NAMES[id]);
+    btn(50,"S",soloOn,"solo",soloOn?0:(id==="a"?1:2),"Solo "+MST_NODE_NAMES[id]);
+  };
+  if(par){busTag("a",L.yA,"A",!!v.muteA,v.solo===1);busTag("b",L.yB,"B",!!v.muteB,v.solo===2);}
+  // Effect blocks: drag one to another lane.
+  for(let s=0;s<6;s++){
+    const p=L.pos[s];if(!p)continue;
+    const c=mstChipName(s), zone=(mstZones||[])[s]||0;
+    const chip=svgEl("g",{class:"mst-chip z"+zone+(c.empty?" empty":"")+(c.on?"":" off"),transform:`translate(${p.x} ${p.y-h})`,tabindex:0,role:"button","data-slot":s,
+      "aria-label":`Slot ${s+1}, ${c.name}, in ${MST_ZONES[zone]}. Drag to another lane, or use the arrow keys.`},chips);
+    svgEl("rect",{width:CW,height:MST_CHIP.h,rx:9},chip);
+    svgEl("text",{x:10,y:15,class:"mst-chip-slot"},chip).textContent=String(s+1);
+    const fit=Math.floor((CW-20)/7), nm=c.name.length>fit?c.name.slice(0,fit-1)+"…":c.name;
+    svgEl("text",{x:10,y:29,class:"mst-chip-name"},chip).textContent=nm;
+    svgEl("title",{},chip).textContent=`Slot ${s+1}: ${c.name}${c.empty?"":c.on?"":" (off)"} · ${MST_ZONES[zone]}`;
+  }
+  svg.classList.toggle("unknown-zones",!mstZones);
+}
+
+/* ---- dragging an effect to another lane ---- */
+let mstDrag=null;
+function mstZoneAt(x,y){
+  const L=mstGeom;if(!L)return null;
+  if(x<L.routeX)return 0;
+  if(x>L.mixX)return 3;
+  return L.par?(y<L.mid?1:2):(x<L.bX-18?1:2);
+}
+function mstSvgPoint(svg,ev){const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return {x:(ev.clientX-r.left)*vb.width/r.width,y:(ev.clientY-r.top)*vb.height/r.height};}
+function mstBindDrag(svg){
+  svg.addEventListener("pointerdown",ev=>{
+    const chip=ev.target.closest&&ev.target.closest(".mst-chip");if(!chip||!mstZones||!mstCanEdit(false))return;
+    const s=+chip.dataset.slot, p=mstSvgPoint(svg,ev), pos=mstGeom.pos[s];
+    mstDrag={s,chip,dx:p.x-pos.x,dy:p.y-(pos.y-MST_CHIP.h/2),from:mstZones[s],moved:false};
+    chip.setPointerCapture(ev.pointerId);chip.classList.add("dragging");
+    for(const r of svg.querySelectorAll(".mst-lane"))r.classList.toggle("ok",+r.dataset.zone!==mstDrag.from&&mstCanMove(mstZones,s,+r.dataset.zone,mstEmpty()));
+    ev.preventDefault();
+  });
+  svg.addEventListener("pointermove",ev=>{
+    if(!mstDrag)return;
+    const p=mstSvgPoint(svg,ev);mstDrag.moved=true;
+    mstDrag.chip.setAttribute("transform",`translate(${p.x-mstDrag.dx} ${p.y-mstDrag.dy})`);
+    const z=mstZoneAt(p.x,p.y);
+    for(const r of svg.querySelectorAll(".mst-lane"))r.classList.toggle("over",+r.dataset.zone===z);
+  });
+  const end=ev=>{
+    if(!mstDrag)return;
+    const d=mstDrag;mstDrag=null;
+    const p=mstSvgPoint(svg,ev), z=d.moved?mstZoneAt(p.x,p.y):d.from;
+    if(z!=null&&z!==d.from)mstMove(d.s,z);else mstDraw();
+  };
+  svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",()=>{mstDrag=null;mstDraw();});
+  svg.addEventListener("click",ev=>{
+    const set=ev.target.closest&&ev.target.closest("[data-set]");
+    if(set){if(mstCanEdit())mstSet(set.dataset.set,+set.dataset.val);return;}
+    const n=ev.target.closest&&ev.target.closest("[data-node]");
+    if(n){mstSel=n.dataset.node;mstDraw();mstInspector();}
+  });
+  svg.addEventListener("keydown",ev=>{
+    const set=ev.target.closest&&ev.target.closest("[data-set]"), n=ev.target.closest&&ev.target.closest("[data-node]");
+    if((ev.key==="Enter"||ev.key===" ")&&(set||n)){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));return;}
+    const chip=ev.target.closest&&ev.target.closest(".mst-chip");
+    if(!chip||!mstZones)return;
+    const s=+chip.dataset.slot, z=mstZones[s];
+    const to=ev.key==="ArrowRight"||ev.key==="ArrowDown"?z+1:ev.key==="ArrowLeft"||ev.key==="ArrowUp"?z-1:null;
+    if(to==null)return;
+    ev.preventDefault();
+    if(to>=0&&to<=3)mstMove(s,to,{focus:true});
+  });
+}
+function mstCanEdit(say=true){
+  if(!mstOn())return false;
+  if(busy||syncing||midiActionActive){if(say)banner("Pedal operation in progress — wait for it to finish.");return false;}
+  return true;
+}
+// Move slot s to zone z: the dump with only that slot's two bits changed, written to the edit buffer,
+// then read back to check. Store keeps it, as on the pedal.
+async function mstMove(s,z,{focus=false}={}){
+  if(!mstZones||!rawFromPedal||!patch){mstDraw();return;}
+  const empty=mstEmpty();
+  if(!mstCanMove(mstZones,s,z,empty)){
+    banner(`Slot ${s+1} can't go to ${MST_ZONES[z]} from where it is: MIDISTOMP keeps each lane's effects next to each other, in slot order. Move the effect at the edge of its lane, or reorder the slots first.`);
+    mstDraw();return;
+  }
+  if(hasLocalEdits&&editPatchGeneration===patchGeneration){banner("Apply or discard your edits first: moving an effect writes the patch the pedal is playing.");mstDraw();return;}
+  await midiAction(async()=>{
+    busy=true;busySince=performance.now();
+    const zones=mstMoveZones(mstZones,s,z,empty);
+    const d=mstToDump(rawFromPedal,zones,mstVal); d[3]=DEVID;
+    send(zx([0x50]));await sleep(20);
+    send(d);await sleep(160);
+    mstReplay();await sleep(40);
+    busy=false;
+    await reread();
+    const got=mstFromDump(rawFromPedal);
+    if(got&&got.zones[s]===z)log(`routing: slot ${s+1} → ${MST_ZONES[z]}`);
+    else banner(`The pedal kept slot ${s+1} in ${got?MST_ZONES[got.zones[s]]:"its lane"}. Move it on the pedal (Effect Chain) instead, and tell us which firmware this is.`);
+  })();
+  mstSync();
+  if(focus){const c=document.querySelector(`#mstSvg .mst-chip[data-slot="${s}"]`);if(c)c.focus();}
+}
+
+/* ---- the panel ---- */
+function mstControl(k){
+  const c=MST[k], row=document.createElement("label");row.className="mst-row";row.dataset.key=k;
+  const name=document.createElement("span");name.textContent=c.label;
+  const out=document.createElement("output");
+  let input;
+  if(c.options){
+    input=document.createElement("select");
+    input.onchange=()=>{if(mstCanEdit())mstSet(k,+input.value);};
+  }else{
+    input=document.createElement("input");input.type="range";input.min="0";input.max=String(c.max);input.step="1";
+    input.oninput=()=>{if(mstCanEdit(false))mstSet(k,+input.value,{soon:true});};
+  }
+  input.setAttribute("aria-label",c.label);
+  row.append(name,input,out);
+  return row;
+}
+function mstInspector(){
+  const box=$("mstInspector");if(!box)return;
+  box.textContent="";
+  const h=document.createElement("h3");h.textContent=MST_NODE_NAMES[mstSel];box.appendChild(h);
+  // Send does nothing in the Serial modes, nor Input R without a stereo input.
+  const keys=MST_NODES[mstSel].filter(k=>!(k==="inR"&&!mstStereo())&&!(k==="send"&&mstKnown.mode&&!mstParallel()));
+  for(const k of keys)box.appendChild(mstControl(k));
+  const note=document.createElement("p");note.className="hint";
+  note.textContent={in:"Input R works with a Split input (Pedal INPUT: Stereo).",route:"Parallel splits the signal into Bus A and Bus B; Serial runs every lane in slot order.",
+    a:"Send to A sets how much of the split reaches Bus A; Mix A its level at [MIX].",b:"Send to B sets how much of the split reaches Bus B; Mix B its level at [MIX].",
+    mix:"Crossfade sweeps between the buses; the Curve sets how.",out:"Master R works with a Split output."}[mstSel];
+  box.appendChild(note);
+  mstInspectorValues();
+}
+function mstInspectorValues(){
+  const box=$("mstInspector");if(!box||!mstVal)return;
+  for(const row of box.querySelectorAll(".mst-row")){
+    const k=row.dataset.key,c=MST[k],input=row.querySelector("select,input"),out=row.querySelector("output"),known=!!mstKnown[k];
+    if(c.options&&input.tagName==="SELECT"){
+      const n=k==="mode"?(mstStereo()?4:2):c.options.length;
+      if(input.options.length!==n+1){
+        input.textContent="";
+        const none=document.createElement("option");none.value="";none.textContent="Not read";none.disabled=true;input.appendChild(none);
+        c.options.slice(0,n).forEach((t,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=t;input.appendChild(o);});
+      }
+      input.value=known?String(mstVal[k]):"";out.hidden=true;
+    }else if(document.activeElement!==input){
+      input.value=String(mstVal[k]);
+      out.textContent=known?(c.pan?mstPan(mstVal[k]):String(mstVal[k])):"—";out.classList.toggle("set",known);
+    }else{out.textContent=c.pan?mstPan(mstVal[k]):String(mstVal[k]);out.classList.add("set");}
+  }
 }
 function mstBuild(){
   const box=$("mstRouting");if(!box||mstBuilt)return;mstBuilt=true;
+  box.textContent="";
   const head=document.createElement("div");head.className="mst-head";
-  const h=document.createElement("h2");h.id="mstTitle";h.textContent="Routing · MIDISTOMP";
-  const note=document.createElement("p");note.className="hint";
-  note.textContent="The pedal can’t report its routing over USB yet, so each control shows — until you move it here. Store the patch to keep the routing.";
-  head.append(h,note);
+  const h=document.createElement("h2");h.id="mstTitle";h.textContent="Routing";
   const setup=document.createElement("div");setup.className="mst-setup";
   const pick=(label,key,choices,dflt,title,onchange)=>{
-    const l=document.createElement("label");l.title=title;l.append(label+" ");
+    const l=document.createElement("label");l.title=title;l.append(label);
     const sel=document.createElement("select");
     for(const [v,t] of choices){const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o);}
     sel.value=mstPref(key,dflt);sel.onchange=()=>{mstSave(key,sel.value);if(onchange)onchange();};
     l.appendChild(sel);setup.appendChild(l);
   };
-  pick("Pedal INPUT","input",[["mono","Mono"],["stereo","Stereo"]],"mono",
-    "Set this as SETTINGS > INPUT is on the pedal: the routing Mode is scaled to the modes it offers (Split and Mono Serial need STEREO).",
-    ()=>{for(const sel of box.querySelectorAll("select[data-mode]"))mstModeOptions(sel);});
-  pick("MIDI channel","channel",[["0","Omni"],...Array.from({length:16},(_,i)=>[String(i+1),String(i+1)])],"0",
-    "Set this as SETTINGS > MIDI > MIDI CHANNEL is on the pedal.");
-  const groups=document.createElement("div");groups.className="mst-groups";
-  for(const [name,controls] of MST_GROUPS){
-    const g=document.createElement("div");g.className="mst-group";
-    const gh=document.createElement("h3");gh.textContent=name;g.appendChild(gh);
-    for(const c of controls){
-      const row=document.createElement("label");row.className="mst-row";if(c.hint)row.title=c.hint;
-      const name=document.createElement("span");name.textContent=c.label;
-      const out=document.createElement("output");out.textContent="—";
-      let input;
-      if(c.mode||c.options){
-        input=document.createElement("select");
-        if(c.mode){input.dataset.mode="1";mstModeOptions(input);}
-        else{
-          const none=document.createElement("option");none.value="";none.textContent="—";none.disabled=true;input.appendChild(none);
-          c.options.forEach((t,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=t;input.appendChild(o);});
-          input.value="";
-        }
-        input.onchange=()=>{
-          const t=+input.value, max=c.mode?(mstPref("input","mono")==="stereo"?3:1):c.max;
-          mstSend(c.cc,mstValue(t,max));
-        };
-        out.hidden=true;
-      }else{
-        input=document.createElement("input");input.type="range";input.min="0";input.max="127";
-        input.value=String(mstValue(c.pan?50:100,c.max));   // the defaults: centre, unity
-        input.oninput=()=>{
-          const v=+input.value, x=mstSetting(v,c.max);
-          out.textContent=c.pan?mstPan(x):String(x);out.classList.add("set");
-          mstSendSoon(c.cc,v);
-        };
-      }
-      input.dataset.cc=String(c.cc);
-      input.setAttribute("aria-label",name+" "+c.label);
-      row.append(name,input,out);g.appendChild(row);
-    }
-    groups.appendChild(g);
-  }
-  box.append(head,setup,groups);
+  pick("Input","input",[["mono","Mono"],["stereo","Stereo"]],"mono",
+    "As SETTINGS > INPUT on the pedal: Split and Mono Serial need Stereo, and Mode is scaled to the modes it offers.",
+    ()=>{mstInspector();mstDraw();});
+  pick("Channel","channel",[["0","Omni"],...Array.from({length:16},(_,i)=>[String(i+1),String(i+1)])],"0",
+    "As SETTINGS > MIDI > MIDI CHANNEL on the pedal.");
+  pick("PC start","pcstart",[["1","1"],["0","0"]],"1",
+    "As SETTINGS > MIDI > PROG CH START NO. on the pedal (1 unless you changed it). The editor opens and reads patches with program changes, so this must match.");
+  head.append(h,setup);
+  const wrap=document.createElement("div");wrap.className="mst-diagram";
+  const svg=document.createElementNS(SVGNS,"svg");svg.id="mstSvg";svg.setAttribute("role","group");svg.setAttribute("aria-label","Effect chain routing");
+  wrap.appendChild(svg);
+  const inspector=document.createElement("div");inspector.id="mstInspector";inspector.className="mst-inspector";
+  const note=document.createElement("p");note.className="hint mst-note";
+  note.textContent="Lanes, mutes, solo, Output and the R levels are read from the pedal. Mode, Send, levels and Crossfade can't be read over USB yet: they show dashed until you set them here. Store the patch to keep any of it.";
+  box.append(head,wrap,inspector,note);
+  mstBindDrag(svg);
+  mstInspector();
+  if(window.ResizeObserver){let w=0;new ResizeObserver(es=>{const nw=Math.round(es[0].contentRect.width);if(nw!==w){w=nw;if(!mstDrag)mstDraw();}}).observe(wrap);}
 }
-// Back to — for every control: another patch, or a new connection.
-function mstForget(){
-  const box=$("mstRouting");if(!box)return;
-  for(const el of box.querySelectorAll("[data-cc]")){
-    if(el.tagName==="SELECT")el.value="";
-    const out=el.parentElement.querySelector("output");if(out){out.textContent="—";out.classList.remove("set");}
-  }
-}
-// Called from updateActionState: show the panel and tap tempo only with MIDISTOMP, and only usable when idle.
+// Called from updateActionState: show the panel and tap tempo only with MIDISTOMP, usable when idle.
 function mstSync(active){
   const on=mstOn();
-  if(on)mstBuild();
   const box=$("mstRouting"),tap=$("tapTempo");
   if(box)box.hidden=!on;
   if(tap){tap.hidden=!on;tap.disabled=!!active;}
-  if(!on){if(mstPatchKey!==null){mstPatchKey=null;mstForget();}return;}
+  if(!on){if(mstPatchKey!==null){mstPatchKey=null;mstReset();}return;}
+  if(!mstVal)mstReset();
+  mstBuild();
   const key=(curProg==null?"?":curProg)+"|"+(patch?patch.name:"");
-  if(key!==mstPatchKey){mstForget();mstPatchKey=key;}
-  if(box)for(const el of box.querySelectorAll("select,input"))el.disabled=!!active;
+  if(key!==mstPatchKey){mstReset();mstPatchKey=key;}
+  if(rawFromPedal!==mstRaw){
+    mstRaw=rawFromPedal;
+    const got=mstFromDump(rawFromPedal);
+    if(got){mstZones=got.zones;for(const k of ["inR","mR","out","muteA","muteB","solo"]){mstVal[k]=got[k];mstKnown[k]=true;}}
+    mstDraw();mstInspectorValues();
+  }
+  if(box){box.classList.toggle("busy",!!active);for(const el of box.querySelectorAll("select,input"))el.disabled=!!active;}
 }
 $("tapTempo").onclick=()=>mstTap();
 document.addEventListener("keydown",e=>{
