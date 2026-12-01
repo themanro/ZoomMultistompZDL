@@ -1,0 +1,70 @@
+{
+  "effect_name": "Aurora",
+  "comment": "PEDAL BUILD manifest for Aurora (9-knob): a spectral reverb. An STFT (1024 points, windows every 512 samples) keeps each frequency band's energy, lets it decay and plays it back with random phase; Shimmer, Sub and Fifth move energy to the octave up, the octave down and the octave and a fifth, Detune to the next band. Decay 100 freezes it. After GuitarML's STM32 spectral reverb and Geraint Luff's Atlantis.",
+  "audio_func_name": "Fx_DLY_Aurora",
+  "gid": 8,
+  "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_.",
+  "fxid": 424,
+  "fxid_comment": "0x01A8. Project reserved Delay block, next to Cloud (423); free in repeat98's FXID registry.",
+  "fxid_version": "0.01",
+  "flags_byte": 1,
+  "dsp_cost": 45.0,
+  "params": [
+    {
+      "name": "Decay",
+      "max": 100,
+      "default": 55,
+      "comment": "params[5]. Reverb time, 1 s .. 60 s; 100 freezes the sound (no new input, no decay)."
+    },
+    {
+      "name": "Tone",
+      "max": 100,
+      "default": 55,
+      "comment": "params[6]. How long the highs last: 100 as long as the rest, 0 they die fast (dark)."
+    },
+    {
+      "name": "Low",
+      "max": 100,
+      "default": 15,
+      "comment": "params[7]. Low cut of the wet sound, 0 .. about 650 Hz."
+    },
+    {
+      "name": "Shimmer",
+      "max": 100,
+      "default": 0,
+      "comment": "params[8]. Energy moved to the octave up each frame."
+    },
+    {
+      "name": "Sub",
+      "max": 100,
+      "default": 0,
+      "comment": "params[9]. Energy moved to the octave down each frame."
+    },
+    {
+      "name": "Fifth",
+      "max": 100,
+      "default": 0,
+      "comment": "params[10]. Energy moved to the octave and a fifth up each frame."
+    },
+    {
+      "name": "Detune",
+      "max": 100,
+      "default": 50,
+      "comment": "params[11]. 50 none; below drifts the tail down, above drifts it up, a band (43 Hz) at a time."
+    },
+    {
+      "name": "Width",
+      "max": 100,
+      "default": 60,
+      "comment": "params[12]. Stereo: the right channel takes a delayed copy of the wet sound."
+    },
+    {
+      "name": "Mix",
+      "max": 100,
+      "default": 40,
+      "comment": "params[13]. Dry/wet."
+    }
+  ],
+  "audio_nop": false,
+  "audio_nop_comment": "Set true for a UI-only smoke build before trusting the DSP."
+}

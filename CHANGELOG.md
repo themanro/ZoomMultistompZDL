@@ -6,6 +6,13 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 
 ## Unreleased
 
+### Effects
+- **Aurora** (Delay 424): a spectral reverb. Each frequency band's energy decays
+  and plays back with random phase; Decay 100 freezes it. Shimmer, Sub and Fifth
+  move energy to the octave up, down and the octave and a fifth, Detune a band
+  sideways. Its pedal screen and editor animation draw the bands as curtains of
+  light. Not yet tried on the pedal.
+
 ### Editor
 - **G1on editing, experimental (#13):** click "Enable writes (experimental)" with
   a G1on connected: the editor writes the current patch back unchanged, and

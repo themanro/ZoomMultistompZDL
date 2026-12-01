@@ -71,7 +71,7 @@ moving picture from the editor, what it does and its knobs. In short:
 | | |
 |---|---|
 | **Delays and loopers** | Spiral, Hydra, Mangle, Spool, Dissolve, Chopdly, Droplets, Gyre, Stasis, Loop |
-| **Reverbs** | Galactic, Rooms, Horizon, HorizonL, Cloud |
+| **Reverbs** | Galactic, Rooms, Horizon, HorizonL, Cloud, Aurora |
 | **Pitch, modulation and texture** | Microloom, Arrakis, Taffy, GenLoss, Shatter |
 | **Drive and lo-fi** | Scorch, Dustbox, Corrupt, Oxide, Deform, Rewire, Tonic |
 | **Filters, resonators and voices** | Flower, Klang, Howl, Carillon, Chimera |
@@ -266,7 +266,7 @@ deep versions live in [docs/](docs/) and [build/ABI.md](build/ABI.md).
   (1=DYN, 2=FLT, 3=DRV, 6=CHO/MOD, 8=DLY, 9=REV); everything here is gid 8
   (`Fx_DLY_*`) so the pack lives together in the least crowded menu.
 - **Reserved effect IDs** (Delay group; FXIDs go up to 1023): this pack
-  403–499 (Deform: 417, Chimera: 418, Horizon: 419, HorizonL: 420, Carillon: 421, Droplets: 422, Cloud: 423), 914 (Spool) and 947 (Chopdly), NAM captures 900–907, 950–957 and 500–699, CabIR
+  403–499 (Deform: 417, Chimera: 418, Horizon: 419, HorizonL: 420, Carillon: 421, Droplets: 422, Cloud: 423, Aurora: 424), 914 (Spool) and 947 (Chopdly), NAM captures 900–907, 950–957 and 500–699, CabIR
   cabs 930–945 and 700–899. Other projects building effects for these pedals:
   please avoid them. 409 is retired: Spool and TEcho4 (another collection)
   both used it, and swapping them froze a pedal at boot. 492 and 497 are

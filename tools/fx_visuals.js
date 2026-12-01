@@ -1108,6 +1108,65 @@
       g.fillText(hold ? "HOLD" : (rt < 10 ? rt.toFixed(1) : Math.round(rt)) + " s", 6, 12);
     },
 
+    // Aurora: the reverb's frequency bands as curtains of light hanging from
+    // a wavy edge that drifts (as on the pedal), low notes on the left. A note
+    // lights its harmonics; the light dies away as Decay says (Tone lets the
+    // highs fade first) or hangs there, frozen, at 100. Shimmer, Sub and Fifth
+    // carry light to the octave up, the octave down and the octave and a
+    // fifth; Detune makes it drift sideways; Low cuts the left; Width doubles
+    // the curtains a step behind; Mix how bright.
+    aurora(g, q, v, t, C, dt) {
+      const s = v.s, T = tones(C), NB = 64, OCT = NB / Math.log2(14000 / 60);
+      const decay = q(R.decay, 0.55), tone = q(/^tone$/i, 0.55), low = q(/^low$/i, 0.15), shim = q(/^shimmer$/i, 0);
+      const sub = q(/^sub$/i, 0), fifth = q(/^fifth$/i, 0), det = q(/^detune$/i, 0.5), width = q(/^width$/i, 0.6), mix = q(R.mix, 0.4);
+      const frz = q.raw(R.decay, 55) >= 100;
+      if (!s.init) { s.init = 1; s.E = new Float32Array(NB); s.N = new Float32Array(NB); s.next = 0; s.r = rng(v.e.id || 424); }
+      const E = s.E, N = s.N;
+      if (v.live && !frz && t >= s.next) {             // a note: its fundamental and harmonics light up
+        const f0 = 6 + s.r() * 16;
+        for (let h = 1; h <= 8; h++) {
+          const b = Math.round(f0 + Math.log2(h) * OCT), a = 1.2 / Math.sqrt(h);
+          for (let d = -2; d <= 2; d++) if (b + d >= 0 && b + d < NB) E[b + d] = Math.min(1.6, E[b + d] + a * [0.3, 0.7, 1, 0.7, 0.3][d + 2]);
+        }
+        s.next = t + 1.1 + s.r() * 1.6;
+      }
+      if (!frz) {
+        const rt = Math.pow(2, decay * 5.9069), k = 6.9 / rt, move = 4 * dt;
+        N.fill(0);
+        for (let b = 0; b < NB; b++) {
+          let e = E[b] * Math.exp(-dt * k * (1 + (1 - tone) * 2.2 * b / NB));
+          const mu = b + OCT < NB ? shim * shim * move * e : 0, md = b - OCT >= 0 ? sub * sub * move * e : 0;
+          const m5 = b + 1.585 * OCT < NB ? fifth * fifth * move * e : 0, dd = det - 0.5, bt = b + (dd < 0 ? -1 : 1);
+          const mt = bt >= 0 && bt < NB ? dd * dd * 4 * move * e : 0;
+          N[b] += e - mu - md - m5 - mt;
+          if (mu) N[Math.round(b + OCT)] += mu; if (md) N[Math.round(b - OCT)] += md;
+          if (m5) N[Math.round(b + 1.585 * OCT)] += m5; if (mt) N[bt] += mt;
+        }
+        E.set(N);
+      }
+      const cut = Math.log2(1 + low * 650 / 60) * OCT;   // Low: the bands under up to ~650 Hz
+      const x0 = 8, bw = (LW - 16) / NB, amb = 0.3 + 0.7 * mix;
+      const curtain = (b, e, dx, a) => {
+        const x = x0 + b * bw + dx, top = 22 + 5 * Math.sin(x * 0.045 + t * 0.7) + 3 * Math.sin(x * 0.12 - t * 1.3);
+        const len = Math.min(1, e) * 86 * (0.85 + 0.15 * Math.sin(t * 2.1 + b));
+        if (len < 1) return;
+        const gr = g.createLinearGradient(0, top, 0, top + len);
+        gr.addColorStop(0, `rgba(${T.lo.join(",")},0)`);
+        gr.addColorStop(0.7, `rgba(${T.hi.join(",")},${(0.35 * a).toFixed(3)})`);
+        gr.addColorStop(1, `rgba(${lerp3(T.hi, T.lo, 0.3).join(",")},${(0.95 * a).toFixed(3)})`);
+        g.fillStyle = gr; g.fillRect(x, top, bw + 0.6, len);
+      };
+      for (let b = 0; b < NB; b++) {                   // neighbours blended: one glowing band, not streaks
+        if (b < cut) continue;
+        const e = 0.25 * (E[b - 1] || 0) + 0.5 * E[b] + 0.25 * (E[b + 1] || 0), l = Math.sqrt(Math.min(1, e * 1.4));
+        if (width > 0.02) curtain(b, l * 0.85, 3 + 4 * width, amb * width * 0.5);
+        curtain(b, l, 0, amb);
+      }
+      g.fillStyle = css(lerp3(T.bg, T.hi, 0.85)); g.font = "bold 9px ui-monospace, monospace";
+      const rt = Math.pow(2, decay * 5.9069);
+      g.fillText(frz ? "FREEZE" : (rt < 10 ? rt.toFixed(1) : Math.round(rt)) + " s", 6, 12);
+    },
+
     // Cloud: its eight delay lines as eight puffs of one cloud (as on the
     // pedal), spread wider with Size, drifting with Mod. A note arrives after
     // the pre-delay as a spray of drops that diffuse into the puffs: with
@@ -2731,7 +2790,7 @@
     Droplets: ["grains"], Chopdly: ["chopdly"], Loop: ["loop"], Scrub: ["scrub"], Stasis: ["stasis"],
     GridDly: ["griddly"], Mangle: ["mangle"], Spiral: ["spiral"], Hydra: ["hydra"],
     Spool: ["spool"], Ring: ["ring"], DubSiren: ["dubsiren"], Gyre: ["gyre"],
-    Rooms: ["rooms"], Horizon: ["horizon"], HorizonL: ["horizon"], Cloud: ["cloud"], Galactic: ["galaxy"], Breather: ["breather"],
+    Rooms: ["rooms"], Horizon: ["horizon"], HorizonL: ["horizon"], Cloud: ["cloud"], Aurora: ["aurora"], Galactic: ["galaxy"], Breather: ["breather"],
     Flower: ["flower"], Taffy: ["taffy"], GenLoss: ["genloss"], Scope: ["scope"], Sweep: ["sweep"],
     Arrakis: ["arrakis"], DualShft: ["dualshft"], Microlm: ["microlm"], Choral: ["choral"],
     EuGate: ["eugate"], Dissolve: ["dissolve"], Shatter: ["shatter"], "S.GN_L": ["sgnl"],

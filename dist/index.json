@@ -10,6 +10,15 @@
    "sha256": "45dcf1e5177c6aa3507219245b05e636742ec2366ac653f990b4511a79dd8c89"
   },
   {
+   "file": "Aurora.ZDL",
+   "name": "Aurora",
+   "gid": 8,
+   "fxid": 424,
+   "version": "0.01",
+   "bytes": 29430,
+   "sha256": "0fbd9d332023d1f1f6d87d6c3621e253a53ef5c9fea678957beb8545709bd524"
+  },
+  {
    "file": "Breather.ZDL",
    "name": "Breather",
    "gid": 8,
