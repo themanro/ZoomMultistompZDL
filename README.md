@@ -76,11 +76,12 @@ moving picture from the editor, what it does and its knobs. In short:
 | **Drive and lo-fi** | Scorch, Dustbox, Corrupt, Oxide, Deform, Rewire, Tonic |
 | **Filters, resonators and voices** | Flower, Klang, Howl, Carillon, Chimera |
 | **Live screens** | Scope, Spectrum, Ring, Skull: they draw your signal on the pedal's screen |
+| **Modulators** | LFO: moves a knob of another of these effects, with no computer connected |
 
 <p align="center"><a href="EFFECTS.md"><img src="graphics/fx-all.webp" width="900" alt="All 48 effects as the MultiStomp Editor draws them, each picture moving"></a></p>
 
 All of them sit in the pedal's **Delay** category and end with a **Mix**
-knob (Dustbox ends with Power; the live screens pass the sound through). The
+knob (Dustbox ends with Power; the live screens and LFO pass the sound through). The
 live screens and the animated effect screens need firmware 2.10 on the
 MS-70CDR; elsewhere they still work as audio effects. The live screens also
 animate on the G1on family (G1on and G1Xon 1.21, B1on and B1Xon 1.30), thanks
@@ -266,7 +267,7 @@ deep versions live in [docs/](docs/) and [build/ABI.md](build/ABI.md).
   (1=DYN, 2=FLT, 3=DRV, 6=CHO/MOD, 8=DLY, 9=REV); everything here is gid 8
   (`Fx_DLY_*`) so the pack lives together in the least crowded menu.
 - **Reserved effect IDs** (Delay group; FXIDs go up to 1023): this pack
-  403–499 (Deform: 417, Chimera: 418, Horizon: 419, HorizonL: 420, Carillon: 421, Droplets: 422, Cloud: 423, Aurora: 424), 914 (Spool) and 947 (Chopdly), NAM captures 900–907, 950–957 and 500–699, CabIR
+  403–499 (Deform: 417, Chimera: 418, Horizon: 419, HorizonL: 420, Carillon: 421, Droplets: 422, Cloud: 423, Aurora: 424, LFO: 425), 914 (Spool) and 947 (Chopdly), NAM captures 900–907, 950–957 and 500–699, CabIR
   cabs 930–945 and 700–899. Other projects building effects for these pedals:
   please avoid them. 409 is retired: Spool and TEcho4 (another collection)
   both used it, and swapping them froze a pedal at boot. 492 and 497 are

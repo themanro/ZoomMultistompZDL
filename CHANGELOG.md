@@ -7,6 +7,17 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **LFO** (Delay 425): moves one knob of another of this project's effects,
+  with no editor or computer connected. Slot and Knob pick it; Depth, Rate,
+  Shape (sine, triangle, saws, square, random, drift), Sync (4 bars to a 16th
+  at MIDISTOMP's tempo, locked to its MIDI clock) and Mode (around the knob,
+  up or down from it). It writes only to our effects, checked by effect ID and
+  tag before every write, and puts the knob back when switched off. Firmware
+  2.10 and MIDISTOMP. Its screen shows the target and the movement, about 5
+  times a second: at the usual 30, an MS-70CDR running MIDISTOMP 2.0.4 stopped
+  responding to its buttons while LFO's screen was up. Tried on that pedal:
+  Horizon's Mix follows it. In the editor, its picture draws the movement it
+  puts on the knob, with the slot and knob it moves.
 - **Aurora** (Delay 424): a spectral reverb. Each frequency band's energy decays
   and plays back with random phase; Decay 100 freezes it. Shimmer, Sub and Fifth
   move energy to the octave up, down and the octave and a fifth, Detune a band

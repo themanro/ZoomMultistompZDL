@@ -2050,6 +2050,290 @@
    "cover": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf8P+AAAAAAAAAAAAAAAAB////+AAAAAAAAAAAAAAAB4A/wB4f///////////+ABwA4HADn///////////9gAwAYAYAN///////////+4AYAMADAB////////////eAMAGAAYAP////////////gGADAADAB8PCH/8Ph4fAP4DABgAAYAfDwh//D4eHwD+AgAQAACAHw8If/w+Hh8A/gIAEAAAgB8PCH/DwgAQ//4GADDgAMAfDwh/w8IAEP/+BgAxUADAHw8If8PCABD//gYAMfAAwB8A+H/AAgAQ8P4GADFQAMAfAPh/wAIAEPD+BgAw4ADAHwD4f8ACABDw/gIAEAAAgB8PCH/Dwh4Q8P4CABAAAIAfDwh/w8IeEPD+AwAYAAGAHw8If8PCHhDw/gGADAADAB8PCABDwh4fAP4AwAYABgA/DwgAQ8IeHwD+AGADAAwAfw8IAEPCHh8A/gAwAYAYAN////////////4AHADgcAOf///////////+AAeAP8AeH////////////gAB////+B////////////4AAB/w/4AABABABABABAAAAAAAAAAAAARERERERERAAAAAAAAAAAAH////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdnIAAABq7sAAAAV1AAAAAEVFAAAAioigAAAHJQAAAABmZQAAAE7MwAAAByIAAAAARUcAAAAuiIAAAAUlAAAAAEVzAAAAyu6AAAAFdQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AAAAAHwAAAAAPgAAAAAH/wAAAAP/gAAAAf/AAAAADyeAAAAHk8AAAAPJ4AAAAAwhgAAABhDAAAADCGAAAAAYIMAAAAwQYAAABggwAAAAGCDAAAAMEGAAAAYIMAAAABgAwAAADABgAAAGADAAAAAMAYAAAAYAwAAAAwBgAAAADweAAAAHg8AAAAPB4AAAAAf/AAAAA/+AAAAB/8AAAAAA+AAAAAB8AAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH///////////////////+A=="
   },
   {
+   "name": "LFO",
+   "fxid": 425,
+   "gid": 8,
+   "category": "Delay",
+   "id": 5374736,
+   "params": [
+    {
+     "name": "Slot",
+     "max": 6,
+     "default": 0,
+     "choices": [
+      {
+       "label": "Off",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "1",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "2",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "3",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      },
+      {
+       "label": "4",
+       "from": 4,
+       "to": 4,
+       "value": 4
+      },
+      {
+       "label": "5",
+       "from": 5,
+       "to": 5,
+       "value": 5
+      },
+      {
+       "label": "6",
+       "from": 6,
+       "to": 6,
+       "value": 6
+      }
+     ]
+    },
+    {
+     "name": "Knob",
+     "max": 8,
+     "default": 0,
+     "choices": [
+      {
+       "label": "1",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "2",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "3",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "4",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      },
+      {
+       "label": "5",
+       "from": 4,
+       "to": 4,
+       "value": 4
+      },
+      {
+       "label": "6",
+       "from": 5,
+       "to": 5,
+       "value": 5
+      },
+      {
+       "label": "7",
+       "from": 6,
+       "to": 6,
+       "value": 6
+      },
+      {
+       "label": "8",
+       "from": 7,
+       "to": 7,
+       "value": 7
+      },
+      {
+       "label": "9",
+       "from": 8,
+       "to": 8,
+       "value": 8
+      }
+     ]
+    },
+    {
+     "name": "Depth",
+     "max": 100,
+     "default": 50
+    },
+    {
+     "name": "Rate",
+     "max": 100,
+     "default": 40
+    },
+    {
+     "name": "Shape",
+     "max": 6,
+     "default": 0,
+     "choices": [
+      {
+       "label": "Sine",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "Tri",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "SawUp",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "SawDn",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      },
+      {
+       "label": "Sqr",
+       "from": 4,
+       "to": 4,
+       "value": 4
+      },
+      {
+       "label": "Rand",
+       "from": 5,
+       "to": 5,
+       "value": 5
+      },
+      {
+       "label": "Drift",
+       "from": 6,
+       "to": 6,
+       "value": 6
+      }
+     ]
+    },
+    {
+     "name": "Sync",
+     "max": 11,
+     "default": 0,
+     "choices": [
+      {
+       "label": "Off",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "4bar",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "2bar",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "1bar",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      },
+      {
+       "label": "1/2",
+       "from": 4,
+       "to": 4,
+       "value": 4
+      },
+      {
+       "label": "1/4.",
+       "from": 5,
+       "to": 5,
+       "value": 5
+      },
+      {
+       "label": "1/4",
+       "from": 6,
+       "to": 6,
+       "value": 6
+      },
+      {
+       "label": "1/8.",
+       "from": 7,
+       "to": 7,
+       "value": 7
+      },
+      {
+       "label": "1/4T",
+       "from": 8,
+       "to": 8,
+       "value": 8
+      },
+      {
+       "label": "1/8",
+       "from": 9,
+       "to": 9,
+       "value": 9
+      },
+      {
+       "label": "1/8T",
+       "from": 10,
+       "to": 10,
+       "value": 10
+      },
+      {
+       "label": "1/16",
+       "from": 11,
+       "to": 11,
+       "value": 11
+      }
+     ]
+    },
+    {
+     "name": "Mode",
+     "max": 2,
+     "default": 0,
+     "choices": [
+      {
+       "label": "Mid",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "Up",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "Down",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "cost": 6.0,
+   "cover": "RyAAAAAAAAAAAAAAAAAAAERQAAAAAAAAAAAAAAAAAABGUAAAAAAAAAAAAAAAAAAARFAAAAAAAAAAAAAAAAAAAHQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUlcwIFUmAAAAAAAAAAAAAHVUQFBXVQAAAAAAAAAAAAB1ViBwZ1YAAAAAAAAAAAAAVSQQUFVVAAAAAAAAAAAAAFInYFBVJgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf4AAAAAAAAD/AAAAAAAAA8DgAAAAAAAHgcAAAAAAAAYAOAAAAAAADABwAAAAAAAcAAwAAAAAADgAGAAAAAAAMAAHAAAAAABgAA4AAAAAAGAAAYAAAAAAwAADAAAAAAHAAADAAAAAA4AAAYAAAAADAAAAYAAAAAYAAADAAAAAAgAAADAAAAAMAAAAYAAAAAAAAAAcAAAAGAAAADgAAAAgAAAABgAAADAAAAAMAAAAYAAAAAMAAABgAAAABgAAAMAAAAABgAABwAAAAAMAAAOAAAAAAMAAAwAAAAABgAAGAAAAAABwAAYAAAAAAOAADAAAAAAAGAAcAAAAAAAwADgAAAAAAA4AMAAAAAAAHABgAAAAAAADgeAAAAAAAAcDwAAAAAAAAP8AAAAAAAAB/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////wAAAAAAAAAAAAAAAAAAAAAAADQnAAAAKpMAAABnZ1AAAABEUgAAACuqgAAAVFJQAAAAJFIAAAAzqwAAAFZicAAAABRSAAAAKqqAAABUQlAAAABnIgAAACqTAAAAZ0JQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AAAAAHwAAAAAPgAAAAAH/wAAAAP/gAAAAf/AAAAADyeAAAAHk8AAAAPJ4AAAAAwhgAAABhDAAAADCGAAAAAYIMAAAAwQYAAABggwAAAAGCDAAAAMEGAAAAYIMAAAABgAwAAADABgAAAGADAAAAAMAYAAAAYAwAAAAwBgAAAADweAAAAHg8AAAAPB4AAAAAf/AAAAA/+AAAAB/8AAAAAA+AAAAAB8AAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  {
    "name": "Loop",
    "fxid": 467,
    "gid": 8,
@@ -14131,6 +14415,32 @@
    ],
    "cost": 5.0,
    "cover": "N3R1MAAAAAAAAAAAAAAAAEQkJ0AAAAAAAAAAAAAAAABGJCdQAAAAAAAAAAAAAAAARCQlUAAAAAAAAAAAAAAAADd3dTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2UGYmcAdWUFNTBWAAAAAARVBVVUACVXBUJAVQAAAAAEZQZlZgAlZwZCQFYAAAAABEUEVVQAJVUFQkBUAAAAAANDBFJnACNVBTIwNAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFV3QHVwclcDRzUwAAAAAABXIkAlQCV0BEJFQAAAAAAAVyJAJ2AldgRCRiAAAAAAAFUiQCVAJVQEQkUQAAAAAAA1J3AlcCJXA3c1YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////wAAAAAAAAAAAAAAAAAAAAAAAFNTAAAAKTOAAAAclcAAAABUJAAAADqqAAAACV0AAAAAZCQAAAA6qwAAAAldgAAAAFQkAAAAKqoAAAAJVQAAAABTIwAAACkzgAAACJXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AAAAAHwAAAAAPgAAAAAH/wAAAAP/gAAAAf/AAAAADyeAAAAHk8AAAAPJ4AAAAAwhgAAABhDAAAADCGAAAAAYIMAAAAwQYAAABggwAAAAGCDAAAAMEGAAAAYIMAAAABgAwAAADABgAAAGADAAAAAMAYAAAAYAwAAAAwBgAAAADweAAAAHg8AAAAPB4AAAAAf/AAAAA/+AAAAB/8AAAAAA+AAAAAB8AAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  {
+   "name": "SlotPrb",
+   "fxid": 448,
+   "gid": 7,
+   "category": "SFX",
+   "id": 1073742606,
+   "params": [
+    {
+     "name": "Target",
+     "max": 6,
+     "default": 0
+    },
+    {
+     "name": "Knob",
+     "max": 9,
+     "default": 1
+    },
+    {
+     "name": "Rate",
+     "max": 100,
+     "default": 30
+    }
+   ],
+   "cost": 8.0,
+   "cover": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHsBj948eAAAAAAAAAAAAAB7AY/ePHgAAAAAAAAAAAABgwZjGbNmAAAAAAAAAAAAAYMGYxmzZgAAAAAAAAAAAABjBmMePHgAAAAAAAAAAAAAYwZjHjx4AAAAAAAAAAAAABsGYxgzZgAAAAAAAAAAAAAbBmMYM2YAAAAAAAAAAAAB4/GDGDN4AAAAAAAAAAAAAePxgxgzeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQnBmJnAAAAAAAAAAAAAABEUgVVVAAAAAAAAAAAAAAAJFIGZWYAAAAAAAAAAAAAABRSBFVUAAAAAAAAAAAAAABnIgRSZwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUnAlB3dzcAAAAAAAAAAAAHUgVwRERCAAAAAAAAAAAAB1IHcGZmQgAAAAAAAAAAAAVSBVBEREIAAAAAAAAAAAAFIgVQdEcyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
   }
  ],
  "generated": {

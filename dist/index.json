@@ -244,6 +244,15 @@
    "sha256": "ffaa1f0bb00e087a7d0fee634c0cea76c56983cb4c0b65fe189f95ed64ea8283"
   },
   {
+   "file": "LFO.ZDL",
+   "name": "LFO",
+   "gid": 8,
+   "fxid": 425,
+   "version": "0.01",
+   "bytes": 27714,
+   "sha256": "b9be57e1ffa9d3acb82dbbf04154a04e6030268e3f5d818af75491232df4f6a1"
+  },
+  {
    "file": "Loop.ZDL",
    "name": "Loop",
    "gid": 8,

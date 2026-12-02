@@ -1108,6 +1108,61 @@
       g.fillText(hold ? "HOLD" : (rt < 10 ? rt.toFixed(1) : Math.round(rt)) + " s", 6, 12);
     },
 
+    // LFO: the movement it puts on the target knob, as on the pedal: two
+    // cycles across, scrolling at Rate (or Sync's note value, drawn at 120
+    // BPM: the editor doesn't know the pedal's tempo), shaped by Shape, as
+    // tall as Depth, around the knob's position (Mid) or from it up or down
+    // (Mode; the dashed line is the knob). Rand holds a value a cycle, Drift
+    // glides to the next. The header names the slot and knob it moves.
+    modlfo(g, q, v, t, C, dt) {
+      const s = v.s, T = tones(C);
+      const slot = q.raw(/^slot$/i, 0), knob = q.raw(/^knob$/i, 0) + 1, shape = q.raw(/^shape$/i, 0);
+      const sync = q.raw(/^sync$/i, 0), mode = q.raw(/^mode$/i, 0), depth = q(/^depth$/i, 0.5);
+      const rate = q.raw(/^rate$/i, 40), BEATS = [0, 16, 8, 4, 2, 1.5, 1, 0.75, 2 / 3, 0.5, 1 / 3, 0.25];
+      const DIV = ["", "4 BAR", "2 BAR", "1 BAR", "1/2", "1/4.", "1/4", "1/8.", "1/4T", "1/8", "1/8T", "1/16"];
+      const SHAPES = ["SINE", "TRI", "SAW UP", "SAW DN", "SQUARE", "RANDOM", "DRIFT"];
+      const hz = sync ? 2 / BEATS[sync] : 0.05 * Math.pow(400, rate / 100);
+      if (!("ph" in s)) s.ph = 0;
+      if (v.live) s.ph += hz * dt;                      // held still while off or under reduced motion
+      const R1 = n => { let a = (Math.imul(n | 0, 0x9E3779B1) ^ 0x2545F491) >>> 0;   // a cycle's random value, -1..1
+        a = Math.imul(a ^ a >>> 15, 0x85EBCA6B) >>> 0; a = Math.imul(a ^ a >>> 13, 0xC2B2AE35) >>> 0; return ((a ^ a >>> 16) >>> 0) / 2147483648 - 1; };
+      const wave = p => {
+        const c = Math.floor(p), f = p - c;
+        switch (shape) {
+          case 1: return f < 0.5 ? 4 * f - 1 : 3 - 4 * f;
+          case 2: return 2 * f - 1;
+          case 3: return 1 - 2 * f;
+          case 4: return f < 0.5 ? 1 : -1;
+          case 5: return R1(c);
+          case 6: { const a = R1(c - 1), b = R1(c); return a + (b - a) * f * f * (3 - 2 * f); }
+          default: return Math.sin(TAU * f);
+        }
+      };
+      const base = mode === 1 ? 0.12 : mode === 2 ? 0.88 : 0.5;
+      const val = p => { const w = wave(p);
+        return clamp(base + (mode === 0 ? 0.5 * depth * w : (mode === 1 ? 1 : -1) * depth * 0.5 * (w + 1))); };
+      const Y0 = 112, YH = 84, yOf = u => Y0 - u * YH, X0 = 8, X1 = LW - 14, on = slot > 0;
+      // the knob's position, dashed
+      g.strokeStyle = css(lerp3(T.bg, T.fg, 0.35)); g.lineWidth = 1; g.setLineDash([3, 4]);
+      g.beginPath(); g.moveTo(X0, yOf(base)); g.lineTo(X1, yOf(base)); g.stroke(); g.setLineDash([]);
+      // the movement: two cycles, the newest at the right
+      const pts = [];
+      for (let x = X0; x <= X1; x += 1) pts.push([x, yOf(val(s.ph - 2 * (X1 - x) / (X1 - X0)))]);
+      const trace = (w, a, c) => { g.lineWidth = w; g.strokeStyle = `rgba(${c.join(",")},${a})`; g.beginPath();
+        pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+      g.lineJoin = "round";
+      trace(5, on ? 0.18 : 0.08, T.hi);
+      trace(1.6, on ? 1 : 0.45, on ? T.hi : T.fg);
+      const [hx, hy] = pts[pts.length - 1];             // where the knob is now
+      g.fillStyle = css(on ? T.hi : T.fg); g.beginPath(); g.arc(hx, hy, 3.2, 0, TAU); g.fill();
+      // header: what it moves; the shape and the speed
+      g.fillStyle = css(lerp3(T.bg, T.hi, 0.85)); g.font = "bold 9px ui-monospace, monospace";
+      g.textAlign = "left"; g.fillText(on ? `SLOT ${slot} · KNOB ${knob}` : "SLOT OFF", 6, 12);
+      g.textAlign = "right";
+      g.fillText(SHAPES[shape] + "  " + (sync ? DIV[sync] : (hz < 1 ? hz.toFixed(2) : hz < 10 ? hz.toFixed(1) : Math.round(hz)) + " Hz"), LW - 6, 12);
+      g.textAlign = "left";
+    },
+
     // Aurora: the reverb's frequency bands as curtains of light hanging from
     // a wavy edge that drifts (as on the pedal), low notes on the left. A note
     // lights its harmonics; the light dies away as Decay says (Tone lets the
@@ -2798,7 +2853,7 @@
     Droplets: ["grains"], Chopdly: ["chopdly"], Loop: ["loop"], Scrub: ["scrub"], Stasis: ["stasis"],
     GridDly: ["griddly"], Mangle: ["mangle"], Spiral: ["spiral"], Hydra: ["hydra"],
     Spool: ["spool"], Ring: ["ring"], DubSiren: ["dubsiren"], Gyre: ["gyre"],
-    Rooms: ["rooms"], Horizon: ["horizon"], HorizonL: ["horizon"], Cloud: ["cloud"], Aurora: ["aurora"], Galactic: ["galaxy"], Breather: ["breather"],
+    Rooms: ["rooms"], Horizon: ["horizon"], HorizonL: ["horizon"], Cloud: ["cloud"], Aurora: ["aurora"], LFO: ["modlfo"], Galactic: ["galaxy"], Breather: ["breather"],
     Flower: ["flower"], Taffy: ["taffy"], GenLoss: ["genloss"], Scope: ["scope"], Sweep: ["sweep"],
     Arrakis: ["arrakis"], DualShft: ["dualshft"], Microlm: ["microlm"], Choral: ["choral"],
     EuGate: ["eugate"], Dissolve: ["dissolve"], Shatter: ["shatter"], "S.GN_L": ["sgnl"],

@@ -1,0 +1,17 @@
+{
+  "effect_name": "SlotPrb",
+  "comment": "HARDWARE PROBE, not a release effect. Answers: can an effect read the other five slots' knob values, and does a value it writes into another of OUR effects' knobs (params[]) stay and change that effect's sound? The screen lists each slot's state block (0x11F03000 + 212 x slot, ctx[1] = params), its effect ID word, the first word of its arena (our effects keep a 4-letter magic there) and knobs 1-2. With Target 1-6 it dips that slot's knob (Knob) from where it is down to 0 and back, only if that slot looks like ours, and counts whether each value it wrote was still there next callback. MS-70CDR 2.10 (and MIDISTOMP) only; on any other firmware it reads and writes nothing.",
+  "gid": 7,
+  "gid_comment": "0x07 = SFX category, matching the other probes.",
+  "fxid": 448,
+  "fxid_comment": "0x01C0. Free: no stock or custom effect uses 7/448. Probe-only, never shipped in dist/.",
+  "fxid_version": "0.01",
+  "flags_byte": 1,
+  "audio_func_name": "Fx_SFX_SlotPrb",
+  "audio_nop": false,
+  "params": [
+    {"name": "Target", "type": "knob", "max": 6, "default": 0, "comment": "0 = only look. 1-6 = the slot whose knob it moves."},
+    {"name": "Knob", "type": "knob", "max": 9, "default": 1, "comment": "Which of the target's knobs, 1-9 (0 counts as 1)."},
+    {"name": "Rate", "type": "knob", "max": 100, "default": 30, "comment": "How fast the dip goes: 0 about 8 s per dip, 100 about 0.25 s."}
+  ]
+}
