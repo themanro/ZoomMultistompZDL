@@ -4597,7 +4597,24 @@ function fsChunk(r){
   const t=d.slice(-5), crc=(t[0]+(t[1]<<7)+(t[2]<<14)+(t[3]<<21)+((t[4]&0x0f)<<28))>>>0;
   return {data,ok:((crc^0xffffffff)>>>0)===fsCrc(data)};
 }
+// A block that fails its checksum was damaged on the way (another app talking to the pedal at the
+// same time, a busy USB hub); the file on the pedal is fine. Reading is harmless, so the whole file
+// is read again, up to FS_READ_TRIES times, before giving up.
+const FS_READ_TRIES=3;
 async function fsRead(name,maxBlocks=256,onData){
+  for(let attempt=1;;attempt++){
+    let got=0;
+    const out=await fsReadOnce(name,maxBlocks,onData&&(n=>{got+=n;onData(n);})).catch(e=>{
+      if(!(e&&e.badBlock)||attempt>=FS_READ_TRIES)throw e;
+      return null;
+    });
+    if(out)return out;
+    if(onData&&got)onData(-got);
+    log("Reading "+name+": a block failed its checksum; reading it again ("+(attempt+1)+" of "+FS_READ_TRIES+").");
+    await sleep(300);
+  }
+}
+async function fsReadOnce(name,maxBlocks,onData){
   const out=[];
   await fsAsk([0x60,0x20,0x02,0,0,0,0,0,0,0,0,0,...fsName(name)]);
   try{
@@ -4605,7 +4622,7 @@ async function fsRead(name,maxBlocks=256,onData){
       await fsAsk([0x60,0x05,0]);await fsAsk([0x60,0x22,0x14,0x2f,0x60,0,0x0c,0,0x04,0,0,0]);
       const c=fsChunk(await fsAsk([0x60,0x05,0]));
       if(c.end)break;
-      if(!c.ok)throw new Error("Reading "+name+": a block failed its checksum.");
+      if(!c.ok)throw Object.assign(new Error("Reading "+name+": a block failed its checksum "+FS_READ_TRIES+" times. Close any other app using the pedal (Modwerk, Zoom Effect Manager, ToneLib) and try again."),{badBlock:true});
       out.push(...c.data);
       if(onData)onData(c.data.length);
     }

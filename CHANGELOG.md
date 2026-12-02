@@ -14,6 +14,10 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   light. Not yet tried on the pedal.
 
 ### Editor
+- Reading a file from the pedal (effect scan, install, backup) no longer stops at
+  the first block that fails its checksum: the file is read again, up to three
+  times. The message after three failures says to close other apps using the
+  pedal (Modwerk, Zoom Effect Manager, ToneLib), the usual cause.
 - **Knobs show what the pedal shows (#13):** many of Zoom's effects show a knob
   one (or 10, 12, 100 ...) above the value they store: ZNR's THRSH 15 shows 16.
   The knobs now show the same for 82 stock effects; the stored and sent values

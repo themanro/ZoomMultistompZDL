@@ -695,3 +695,23 @@ test('modulation is saved with its patch (by name and effects) and comes back wi
  c.patch={name:'A',fx:[[1,10],[1,20],[0,0],[0,0],[0,0],[0,0]]};M.cables.length=0;c.modSave();
  assert.deepEqual(JSON.parse(store.pe_mod_patches_v1),{});
 });
+test('a file read whose block fails its checksum is read again, and progress is not counted twice',async()=>{
+ const c=context({fsAsk:null});
+ const a=src.indexOf('const fsName='),z=src.indexOf('\n}',src.indexOf('async function fsReadOnce('))+2;
+ vm.runInContext(src.slice(a,z).replace(/const (\w+)=/g,'var $1='),c);
+ const file=Array.from({length:700},(_,i)=>(i*37)&0xff), blocks=[file.slice(0,512),file.slice(512)];
+ const chunk=(data,bad)=>{const crc=(c.fsCrc(data)^0xffffffff)>>>0;
+  const d=[0x52,0,0x6e,0x60,0x04,0x22,0,0,data.length&0x7f,data.length>>7,...c.fsPack(data),crc&0x7f,(crc>>>7)&0x7f,(crc>>>14)&0x7f,(crc>>>21)&0x7f,(crc>>>28)&0x0f];
+  if(bad)d[20]^=1;return [0xf0,...d,0xf7];};
+ const run=(badReads)=>{let reads=0,blk=0,next=null,opens=0;
+  c.fsAsk=async b=>{if(b[1]===0x20){opens++;reads++;blk=0;}
+   if(b[1]===0x22){next=blk<blocks.length?chunk(blocks[blk],reads<=badReads&&blk===1):[0xf0,0x52,0,0x6e,0x60,0x04,0x22,0,0,0,0,0xf7];blk++;return [0xf0,0xf7];}
+   if(b[1]===0x05&&next){const r=next;next=null;return r;}return [0xf0,0xf7];};
+  return ()=>opens;};
+ let opens=run(1),done=0;
+ assert.deepEqual([...await c.fsRead('HORIZON.ZDL',256,n=>{done+=n;})],file);
+ assert.equal(opens(),2);assert.equal(done,700);
+ opens=run(5);
+ await assert.rejects(c.fsRead('HORIZON.ZDL'),/failed its checksum 3 times.*Modwerk/);
+ assert.equal(opens(),3);
+});
