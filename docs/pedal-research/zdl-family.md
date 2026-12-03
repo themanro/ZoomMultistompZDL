@@ -16,7 +16,7 @@ Last researched 2026-10-12.
 | MS-100BT | 2012 | 1.30 | 0x5E | 6 | 140 B + CRC (Bluetooth) | Bluetooth tools only | **Shatter, Galactic, Microloom, Spool**, WaveFold, DubSiren |
 | G1on | 2013 | 1.21 | 0x63 | 5 | ~102 B *(inferred)* | Effect Manager, firmware editor | one failure report |
 | G1Xon | 2013 | 1.21 | 0x64 | 5 | as G1on | as G1on | none |
-| B1on | 2014 | 1.30 | 0x65 | 5 | 134 B | as G1on | none |
+| B1on | 2014 | 1.30 | 0x65 | 5 | 134 B, the G1on's format; drives in group 1 marked by bits 22-23 ([#15](https://github.com/themanro/ZoomMultistompZDL/issues/15)) | as G1on | none |
 | B1Xon | 2014 | | 0x66 *(unverified)* | 5 | | Effect Manager | none |
 
 Sources: device IDs from [g200kg/zoom-ms-utility](https://github.com/g200kg/zoom-ms-utility/blob/master/midimessage.md),

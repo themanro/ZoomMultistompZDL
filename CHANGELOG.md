@@ -25,6 +25,19 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   light. Not yet tried on the pedal.
 
 ### Editor
+- **B1on (#15):** the editor reads a B1on's patches as it reads a G1on's: same
+  134-byte format, five slots. Connect and Reload bank read all 100 patches (the
+  G1on and the MS pedals stay at 50), with each effect named and its knobs as
+  the pedal shows them. The B1on keeps its bass drives in group 1 and marks
+  them with two more bits of the slot (bits 22 and 23), which the G1on decoder
+  ignored: BassDrive read as RackComp. With them, every knob in the reporter's
+  50 patches is in range, and each patch writes back byte for byte. Read-only
+  until "Enable writes (experimental)" passes its test, as on the G1on.
+  Restore and Clear all stay off, as on the G1on. Not yet tried on a B1on.
+- **An amp's cab no longer hides it:** the effects list has no range for an
+  amp's CAB knob (SVT, the guitar amps), so any cab but the first made the
+  editor call the slot "unknown effect". It now ignores knobs it has no range
+  for.
 - Reading a file from the pedal (effect scan, install, backup) no longer stops at
   the first block that fails its checksum: the file is read again, up to three
   times. The message after three failures says to close other apps using the

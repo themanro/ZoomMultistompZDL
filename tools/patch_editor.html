@@ -574,7 +574,7 @@
   <span class="dspmeter" id="dspmeter" role="meter" aria-label="Estimated DSP use" aria-valuemin="0" aria-valuemax="228" hidden><span class="bar"><i></i></span><span class="txt"></span></span>
   <span id="editStatus" class="hint" role="status"></span>
   <span id="devname" class="hint">not connected</span>
-  <button id="readall" title="Read all 50 patches. The pedal cycles through every patch OUT LOUD (~8s) — mute your amp.">Reload bank 🔊</button>
+  <button id="readall" title="Read all the patches. The pedal cycles through every patch OUT LOUD (~8s) — mute your amp.">Reload bank 🔊</button>
   <button id="reread">Re-read patch</button>
   <span class="bar" role="group" aria-label="Pedal performance controls">
     <button id="tunerOn" title="Open the pedal tuner. Set BYPASS/MUTE TUNER on the pedal to choose dry bypass or silence. Does not change slot settings.">Bypass / Tuner</button>
@@ -673,7 +673,7 @@
         <button id="clearBank" title="Writes an Empty patch into all 50, as ✕ erase does for one">Clear all patches…</button>
         <input type="file" id="restore" accept=".syx" style="display:none">
       </div>
-      <div id="librows" class="hint">Connect loads the current patch. Click <b>Reload bank</b> to list all 50 (pedal cycles out loud — mute your amp).</div>
+      <div id="librows" class="hint">Connect loads the current patch. Click <b>Reload bank</b> to list them all (pedal cycles out loud — mute your amp).</div>
     </div>
   </section>
   <div class="slots" id="slots"></div>
@@ -909,7 +909,7 @@ function decodePatch(d){
 // effect on hardware. Always start from the last dump the PEDAL sent (`base`) so the
 // bytes we don't understand survive untouched, and only overwrite the known fields.
 function encodePatch(p, base){
-  if((p&&p.g1)||(base&&base.length===134)||(!base&&DEVID===0x63))return g1Encode(p,base);
+  if((p&&p.g1)||(base&&base.length===134)||(!base&&g1fam()))return g1Encode(p,base);
   const d=(base&&base.length===146)?base.slice():EMPTY146.slice();
   const nm=(p.name||"").padEnd(10," ").slice(0,10);
   // Force 7-bit: a byte >0x7F is illegal in SysEx and corrupts the patch.
@@ -1035,7 +1035,12 @@ const PEDAL_MODELS={0x61:"MS-70CDR",0x58:"MS-50G",0x5f:"MS-60B"};
 // value in range -- so writes are offered on them, opt-in, behind a round-trip
 // test (enableSiblingWrites). Any later write the pedal doesn't keep locks
 // them again. Other unknown models stay read-only.
-const SIBLING_MODELS={0x58:"MS-50G",0x5f:"MS-60B",0x63:"G1on"};
+const SIBLING_MODELS={0x58:"MS-50G",0x5f:"MS-60B",0x63:"G1on",0x65:"B1on"};
+// The G1on family: 134-byte patches (g1Decode). The B1on (issue #15) reads exactly as the G1on does, with 100
+// patches to the G1on's and the MS pedals' 50.
+const G1_MODELS={0x63:"G1on",0x65:"B1on"};
+const g1fam=()=>!!G1_MODELS[DEVID];
+const bankSize=()=>DEVID===0x65?100:50;
 let WRITE_TRIAL=false;                  // true once a sibling passed the test
 let midiIn=null, midiOut=null, patch=null, rawPatch=null;
 // Pristine last dump AS THE PEDAL SENT IT. encodePatch() uses this as its base so the
@@ -1043,7 +1048,7 @@ let midiIn=null, midiOut=null, patch=null, rawPatch=null;
 // separate from rawPatch, which gets overwritten with our own encodings.
 let rawFromPedal=null;
 let lastTxPatch=null;                       // last 146-byte patch PE sent, for byte-level diffing
-let library=new Array(50).fill(null), libraryRaw=new Array(50).fill(null), pendingDump=null, busy=false;
+let library=new Array(100).fill(null), libraryRaw=new Array(100).fill(null), pendingDump=null, busy=false;
 // The program the pedal plays, or null while unknown. A patch chosen on the pedal sends nothing over USB (an MS-70CDR
 // on MIDISTOMP 2.0.4, 2026-11-30), so only a program change this editor sent, or one a pedal sends by itself, sets it.
 let curProg=null;
@@ -1338,7 +1343,7 @@ function loaderDraw(t){
   for(let k=0;k<n;k++){const x0=74+k*9,y0=8,full=k<got||LOADER.state.effects==="done";
     for(let y=0;y<6;y++)for(let x=0;x<6;x++)if(full||x===0||y===0||x===5||y===5)set(x0+x,y0+y,true);}
   // Patches: fifty ticks, each standing up as it is read; the one being read blinks.
-  const read=LOADER.done.bank||0, blink=Math.floor(t*6)%2===0;
+  const read=Math.floor((LOADER.done.bank||0)*50/(LOADER.total.bank||50)), blink=Math.floor(t*6)%2===0;
   for(let k=0;k<50;k++){
     const x=74+k%25*2, y0=k<25?34:48, h=k<read||LOADER.state.bank==="done"?8:k===read&&LOADER.state.bank==="active"?(blink?8:3):2;
     for(let y=0;y<h;y++)set(x,y0+8-y,true);
@@ -1422,7 +1427,7 @@ async function connect(){
     loaderStep("effects",fsInstalled?"done":DEVID===0x61?"fail":"skip",fsInstalled?fsInstalled.size+" effects":DEVID===0x61?"not read"+(fsReadError?" · "+fsReadError:""):"not on this model");
     if(patch||g1){ loaderStep("bank","active"); await readAll(); }
     const n=library.filter(Boolean).length;
-    loaderStep("bank",n?"done":"fail",n?n+" of 50":"not read");
+    loaderStep("bank",n?"done":"fail",n?n+" of "+bankSize():"not read");
     await loaderClose(PEDAL_ID?"Ready":rxCount===0?"The pedal isn't answering: power-cycle it":"Connected, but the pedal didn't say who it is");
   }catch(e){
     await loaderClose("Connect stopped");
@@ -1449,7 +1454,7 @@ async function reread(){                        // explicit: await the dump and 
   else if(lastBadDump&&g1Decode(lastBadBytes)){
     // A G1on: shown, not written (READ_ONLY); rawFromPedal stays unset, so nothing re-encodes it as an MS-70CDR patch.
     dirty.clear(); rawPatch=null; rawFromPedal=null; patch=g1Decode(lastBadBytes); editModeActive=false; render();
-    log("re-read OK (G1on, read-only): "+patch.name);
+    log("re-read OK ("+(G1_MODELS[DEVID]||"G1on")+", read-only): "+patch.name);
   }
   else if(lastBadDump) banner("The pedal sent its patch ("+lastBadDump+" bytes), but this editor reads only the MS-70CDR's 146-byte patches, so it can't show it yet. Click Copy diag (in Diagnostics) and post it in an issue: that dump is what's needed to map this pedal.");
   else log("re-read: NO dump. MIDI msgs received since connect = "+rxCount
@@ -1575,7 +1580,7 @@ function handleSysex(m){
     log("identity: "+hex(m));
     if(m.length>=7&&m[5]===0x52){
       const fw=m.length>=14?String.fromCharCode(...m.slice(10,14)).replace(/[^ -~]/g,"").trim():"";
-      PEDAL_ID={id:m[6],model:PEDAL_MODELS[m[6]]||"Zoom 0x"+m[6].toString(16),fw,midistomp:msTag(fw)};updateEditorHeading();
+      PEDAL_ID={id:m[6],model:PEDAL_MODELS[m[6]]||G1_MODELS[m[6]]||"Zoom 0x"+m[6].toString(16),fw,midistomp:msTag(fw)};updateEditorHeading();
       if(PEDAL_ID.midistomp) log("MIDISTOMP "+PEDAL_ID.midistomp+": patches keep its routing; renaming a patch or changing, adding, removing or reordering its effects resets that patch's MIDISTOMP mixer and PERFORM settings (they are matched by the effects and the name).");
       fwCheck();
     }
@@ -1973,7 +1978,7 @@ function sendFullPatch(){
 function storeTo(slotNum){
   // The G1on stores a patch it is sent while on that patch (ToneLib: program change, then the 134-byte write,
   // answered F0 52 00 63 00 00 F7; issue #13). It has no store command for the editor to send.
-  if(DEVID===0x63)return;
+  if(g1fam())return;
   send(zx([0x32,0x01,0x00,0x00,slotNum,0x00,0x00,0x00,0x00,0x00]));
 }
 // Reliable effect-TYPE reload: the MS-70CDR won't swap a slot's effect type from
@@ -2007,7 +2012,13 @@ function g1Decode(raw){
     if(s===5){p.fx.push(Array(11).fill(0));continue;}
     const b=u.slice(18*s,18*s+18), bit=n=>(b[n>>3]>>(n&7))&1;
     const field=(a,w)=>{let v=0;for(let k=w-1;k>=0;k--)v=v*2+bit(a+k);return v;};
-    const gid=(b[3]>>1)&31, fx=(b[0]>>1)|((b[1]&7)<<7);
+    const fx=(b[0]>>1)|((b[1]&7)<<7), ext=field(21,4);
+    let gid=(b[3]>>1)&31;
+    // Bits 21-24 (B1on, issue #15): a bass drive is stored in group 1 with its real group here. Bit 23 alone is
+    // the DB's group 12 (Ba Boost, Bass OD, Bass Muff, Ba Metal, TS+DRY), bits 22 and 23 group 13 (BassDrive,
+    // DI5, AC Bs Pre). Read off the reporter's 50 patches: with it every knob is in its effect's range, and
+    // A0's BassDrive shows what the pedal shows (else it reads as RackComp). The amps (group 5) set bit 21.
+    if(gid===1&&(ext&4))gid=ext&2?13:12;
     const id=gid||fx?(((fx&63)<<17)|(((fx>>6)&1)<<30)|(((fx>>7)&7)<<8)|(gid<<1))>>>0:0;
     p.fx.push([b[0]&1,id,...G1_KNOBS.map(([a,w])=>field(a,w))]);
   }
@@ -2031,7 +2042,13 @@ function g1Encode(p,base){
     const set=(a,w,v)=>{for(let k=0;k<w;k++){const n=a+k,byte=o+(n>>3),m=1<<(n&7);u[byte]=(v>>k)&1?u[byte]|m:u[byte]&~m;}};
     // The DB's effect ID back to group and number (fsPatchId's inverse).
     const gid=(id>>1)&31, fx=((id>>17)&63)|(((id>>30)&1)<<6)|(((id>>8)&7)<<7);
-    set(0,1,f[0]?1:0); set(1,7,fx&127); set(8,3,fx>>7); set(25,5,gid);
+    // g1Decode's bits 21-24, back: a bass drive (the DB's group 12 or 13, or their twins 20 and 22) goes in
+    // group 1 with bit 23 (and bit 22 for 13); an amp (group 5) sets bit 21, on the G1on (23 patches, #13) as on
+    // the B1on (50, #15); nothing else sets any of them. Set from the effect, so a slot's new effect doesn't
+    // keep the old one's bits.
+    const drive=gid===12||gid===20?4:gid===13||gid===22?6:0;
+    set(0,1,f[0]?1:0); set(1,7,fx&127); set(8,3,fx>>7); set(25,5,drive?1:gid);
+    if(id)set(21,4,drive||(gid===5?1:0));
     G1_KNOBS.forEach(([a,w],k)=>set(a,w,Math.max(0,Math.min((1<<w)-1,(f[k+2]|0)))));
   }
   // The number of slots the pedal shows (bits 5-7 of byte 90, 1-5; MS-70CDR's maxfx). An effect written
@@ -2044,7 +2061,7 @@ function g1Encode(p,base){
   const name=(p.name||"").replace(/[^\x20-\x7e]/g,"").slice(0,10).padEnd(10," ");
   for(let k=0;k<10;k++)u[101+k]=name.charCodeAt(k);
   u[111]=0;
-  return [0xf0,0x52,0,base&&base.length===134?base[3]:0x63,0x28,...g1Pack(u),0xf7];
+  return [0xf0,0x52,0,base&&base.length===134?base[3]:g1fam()?DEVID:0x63,0x28,...g1Pack(u),0xf7];
 }
 // Two slots' blocks change places (a slot swap), all their bits with them.
 function g1SwapBlocks(raw,a,b){
@@ -2053,7 +2070,7 @@ function g1SwapBlocks(raw,a,b){
   return [...raw.slice(0,5),...g1Pack(u),0xf7];
 }
 // The patch dump this pedal sends and takes: 146 bytes on the MS-70CDR and its siblings, 134 on the G1on.
-function patchLen(){return DEVID===0x63?134:146;}
+function patchLen(){return g1fam()?134:146;}
 function g1Name(raw){
   if(!raw||raw.length!==134||raw[0]!==0xf0||raw[4]!==0x28)return null;
   return String.fromCharCode(...g1Unpack(raw).slice(101,111).map(c=>c>=0x20&&c<0x7f?c:0x20)).replace(/ +$/,"");
@@ -2073,7 +2090,8 @@ async function readOnce(i,settle,timeout){   // PC to slot i, request, await one
 }
 async function readAll(){
   if(!midiOut){banner("Connect MIDI first.");return;}
-  log("reading bank — the pedal will cycle through all 50 patches OUT LOUD (mute your amp). ~8s…","warn");
+  const N=bankSize();
+  log(`reading bank — the pedal will cycle through all ${N} patches OUT LOUD (mute your amp). ~${N===50?8:15}s…`,"warn");
   busy=true; busySince=performance.now();
   const cur=curProg;
   // Not known which patch it was on: keep the buffer, to find it among the fifty afterwards.
@@ -2084,14 +2102,14 @@ async function readAll(){
   // A dump resolves the instant it arrives, so the timeout only bounds MISSES
   // (keep it generous so a slightly-slow-but-valid reply isn't dropped). Speed
   // comes from a small settle; render each slot so the list fills live.
-  for(let i=0;i<50;i++){
-    loaderProgress("bank",i,50);
+  for(let i=0;i<N;i++){
+    loaderProgress("bank",i,N);
     const d=await readOnce(i,45,900);
     libraryRaw[i]=d; library[i]=d?decodePatch(d):null; noteSeenIds(d);
     const g1=!d&&g1Decode(badBank[i]);        // a G1on patch (read-only)
     if(g1)library[i]=g1;
     renderLibrary();                          // progressive fill
-    loaderProgress("bank",i+1,50,library[i]?library[i].name:"no reply");
+    loaderProgress("bank",i+1,N,library[i]?library[i].name:"no reply");
     if(!library[i]) miss.push(i);
   }
   // Retry the no-shows -- but only if SOME patch answered. If none did, the pedal
@@ -2100,12 +2118,12 @@ async function readAll(){
   // that: "it gets to 50 and then starts over". One futile pass is a result; two
   // is a bug.
   const nBad=miss.filter(i=>badBank[i]).length;
-  if(miss.length >= 50 && nBad){
-    log("the pedal answered "+nBad+" of 50 slots, but with "+lastBadDump+"-byte patches; this "
+  if(miss.length >= N && nBad){
+    log("the pedal answered "+nBad+" of "+N+" slots, but with "+lastBadDump+"-byte patches; this "
        +"editor reads only the MS-70CDR's 146-byte patches, so it can't show them yet. "
        +"Copy diag (in Diagnostics) includes all of them in full -- please post it "
        +"in an issue: that is what's needed to map this pedal.","warn");
-  } else if(miss.length >= 50){
+  } else if(miss.length >= N){
     log("no patch dumps at all -- this pedal never answered the dump request (0x29), "
        +"so there is nothing to retry. On a model other than "
        +"the MS-70CDR that is expected: the dump command differs. The MIDI trace is "
@@ -2121,33 +2139,33 @@ async function readAll(){
   else {
     // The patch it was on isn't known and its buffer matches none of the fifty: changes not stored. Put the
     // buffer back (on patch 50, the last read), so they still play, and leave the number unknown: Store asks where.
-    send([0xc0,49]); await sleep(40);
+    send([0xc0,N-1]); await sleep(40);
     if(buffer&&!READ_ONLY){ const d=buffer.slice(); d[3]=DEVID; send(zx([0x50])); await sleep(20); send(d); await sleep(160); }
     curProg=null;
-    log("couldn't tell which patch the pedal was on (its patch matches none of the 50: changes not stored). Its patch is back in the edit buffer; Store asks where to keep it.","warn"); }
+    log("couldn't tell which patch the pedal was on (its patch matches none of the "+N+": changes not stored). Its patch is back in the edit buffer; Store asks where to keep it.","warn"); }
   busy=false;
   await reread();
   renderLibrary();
   const unread=miss.filter(i=>!library[i]&&badBank[i]).map(i=>i+1);
   const stillMiss=miss.filter(i=>!library[i]&&!badBank[i]).map(i=>i+1);
-  const span=a=>a.length===50?"all 50":a.join(",");
+  const span=a=>a.length===N?"all "+N:a.join(",");
   log(`bank read in ${((performance.now()-t0)/1000).toFixed(1)}s`
       + (unread.length?` — slot(s) ${span(unread)} answered in a format this editor can't read yet`:"")
       + (stillMiss.length?` — no reply from slot(s) ${span(stillMiss)} (Reload bank to retry)`:""),
       (stillMiss.length||unread.length)?"warn":undefined);
 }
 async function writeSlot(i,p){               // write buffer then store to slot i
-  if(DEVID===0x63){ send([0xc0,i]); await sleep(150); }   // the G1on stores what it is sent on that patch
+  if(g1fam()){ send([0xc0,i]); await sleep(150); }   // the G1on stores what it is sent on that patch
   send(encodePatch(p)); await sleep(90);
   storeTo(i); await sleep(220);
 }
 async function writeRaw(i,raw){              // write raw 146-byte dump, store to slot i
   const d=raw.slice(); d[3]=DEVID;
-  if(DEVID===0x63){                          // the G1on stores what it is sent on that patch, and says when
+  if(g1fam()){                          // the G1on stores what it is sent on that patch, and says when
     send([0xc0,i]); await sleep(150);
     const acked=await new Promise(res=>{const t=setTimeout(()=>{g1AckWaiter=null;res(false);},2000);
       g1AckWaiter=()=>{clearTimeout(t);g1AckWaiter=null;res(true);}; send(d);});
-    if(!acked)log(`patch #${i+1}: the G1on didn't confirm the write`,"warn");
+    if(!acked)log(`patch #${i+1}: the ${G1_MODELS[DEVID]} didn't confirm the write`,"warn");
     await sleep(150); return;
   }
   send(d); await sleep(160);                 // let the 146-byte write fully land + digest
@@ -2168,7 +2186,7 @@ async function backupBank(){
 }
 async function restoreBank(file){
   if(!midiOut){banner("Connect MIDI first.");return;}
-  if(DEVID===0x63){banner("Restore isn't available on the G1on yet: its writes are still being tried out.");return;}
+  if(g1fam()){banner(`Restore isn't available on the ${G1_MODELS[DEVID]} yet: its writes are still being tried out.`);return;}
   const buf=new Uint8Array(await file.arrayBuffer());
   const patches=[]; let i=0;                 // split concatenated F0..F7 messages
   while(i<buf.length){
@@ -2193,7 +2211,7 @@ async function restoreBank(file){
 // writeRaw, whose timing is proven over a whole bank. For a pedal being set up from scratch.
 async function clearBank(){
   if(!midiOut){banner("Connect MIDI first.");return;}
-  if(DEVID===0x63){banner("Clear all patches isn't available on the G1on yet: its writes are still being tried out. Erase patches one at a time with ✕.");return;}
+  if(g1fam()){banner(`Clear all patches isn't available on the ${G1_MODELS[DEVID]} yet: its writes are still being tried out. Erase patches one at a time with ✕.`);return;}
   if(READ_ONLY){banner("This pedal is connected read-only, so its patches can't be cleared.");return;}
   if(!confirm("Erase ALL 50 patches on the pedal? Each becomes an Empty patch, and this can't be undone here: click Backup bank first if you might want them back.\n\nErase all 50?"))return;
   busy=true; busySince=performance.now();
@@ -2382,7 +2400,8 @@ function layoutProblems(p){
 // writes keep the pedal's own ID and values.
 function misfit(f){
   const e=f&&f[1]?BYID[f[1]>>>0]:null; if(!e||!e.params)return null;
-  const k=e.params.findIndex((q,i)=>f[i+2]>q.max);
+  // A knob with max 0 is a list the DB has no range for (an amp's CAB): any value may be right.
+  const k=e.params.findIndex((q,i)=>q.max>0&&f[i+2]>q.max);
   return k<0?null:{e,param:e.params[k].name,value:f[k+2],max:e.params[k].max};
 }
 // A slot's effect name for logs, banners and diagnostics.
@@ -2533,7 +2552,7 @@ function replayParams(slots, why){
 }
 function renderLibrary(){
   const root=$("librows"); root.innerHTML=""; root.classList.remove("hint");
-  library.forEach((p,i)=>{
+  library.slice(0,bankSize()).forEach((p,i)=>{
     const row=document.createElement("div");
     row.className="librow"+(i===curProg?" cur":"");
     // every row is a drop target: "L" = swap two pedal slots, "P" = write a
@@ -2635,7 +2654,7 @@ async function llSaveBank(){                   // whole pedal bank -> current fo
   if(!confirm(`Read the whole pedal bank and save every patch into "${LLIB.folders[curFolder].name}"?`))return;
   await readAll();
   let n=0;
-  for(let i=0;i<50;i++) if(libraryRaw[i]){
+  for(let i=0;i<bankSize();i++) if(libraryRaw[i]){
     const p=decodePatch(libraryRaw[i]);
     LLIB.folders[curFolder].patches.push({name:p.name||("#"+(i+1)),raw:b64FromBytes(libraryRaw[i]),ts:Date.now()});
     n++;
@@ -2647,7 +2666,7 @@ async function llWriteFolder(){                // current folder -> pedal slots 
   const ps=LLIB.folders[curFolder].patches;
   if(!ps.length){banner("Folder is empty.");return;}
   if(!midiOut){banner("Connect MIDI first.");return;}
-  const n=Math.min(ps.length,50);
+  const n=Math.min(ps.length,bankSize());
   if(!confirm(`Write ${n} patches from "${LLIB.folders[curFolder].name}" to pedal slots 1–${n}?\nThis OVERWRITES those slots. Backup bank first if unsure.`))return;
   busy=true; busySince=performance.now(); let ok=0;
   for(let k=0;k<n;k++){
@@ -3329,10 +3348,10 @@ $("storebtn").onclick=midiAction(async()=>{
   if(!patch){banner("No patch loaded.");return;}
   // Until the editor knows which patch the pedal is on, ask: guessing patch 1 could overwrite it.
   if(curProg==null){
-    const answer=prompt("The pedal hasn't said which patch this is (a patch chosen on the pedal doesn't tell the editor). Store "+JSON.stringify(patch.name)+" into which patch number, 1 to 50?\n\nOr cancel, and click the patch in the list on the left first.","");
+    const answer=prompt("The pedal hasn't said which patch this is (a patch chosen on the pedal doesn't tell the editor). Store "+JSON.stringify(patch.name)+" into which patch number, 1 to "+bankSize()+"?\n\nOr cancel, and click the patch in the list on the left first.","");
     if(answer==null)return;
     const k=Number(answer.trim());
-    if(!Number.isInteger(k)||k<1||k>50){banner("Nothing stored: "+JSON.stringify(answer)+" isn't a patch number from 1 to 50.");return;}
+    if(!Number.isInteger(k)||k<1||k>bankSize()){banner("Nothing stored: "+JSON.stringify(answer)+" isn't a patch number from 1 to "+bankSize()+".");return;}
     curProg=k-1;
   }
   const n=curProg+1;

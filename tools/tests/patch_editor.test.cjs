@@ -3,7 +3,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../patch_editor.html'),'utf8');
 function fn(name){const start=src.search(new RegExp('(?:async )?function '+name+'\\('));assert(start>=0);return src.slice(start,src.indexOf('\n}',start)+2);}
-function context(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,g1AckWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
+// The editor's pedal-family helpers (G1on and B1on: 134-byte patches; the B1on's bank of 100), in every context.
+const FAMILY=['const G1_MODELS=','const g1fam=','const bankSize='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n');
+function context(extra={}){const c=context0(extra);vm.runInContext(FAMILY,c);return c;}
+function context0(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,g1AckWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
 test('capture sync restores original DSP costs when saved overrides disappear or become invalid',()=>{
  for(const baseline of [194,177]){
   let saved=[{slot:1,shortName:'eco',cost:160}];
@@ -589,6 +592,38 @@ test('G1on patches (issue #13): effects and knobs decode as the reporter’s sin
   assert.equal(byId.get(p.fx[0][1])?.name,name);assert.equal(p.fx[0][0],on);
   assert.deepEqual(Array.from(p.fx[0].slice(2,2+knobs.length)),knobs);
   for(let s=1;s<6;s++)assert.equal(p.fx[s][1],0);
+ }
+});
+test('B1on patches (issue #15): the G1on’s format, its bass drives in group 1 found by bits 21-24',()=>{
+ const line=k=>src.split('\n').find(l=>l.startsWith(k));
+ const c=context({DEVID:0x65});vm.runInContext(line('const DB=')+'\n'+line('const G1_KNOBS=')+'\n'+line('const G1_EMPTY=')+'\n'+['g1Unpack','g1Pack','g1Name','g1Decode','g1Encode','patchLen'].map(fn).join('\n')+';globalThis.DB=DB;',c);
+ assert.equal(c.patchLen(),134);assert.equal(vm.runInContext('bankSize()',c),100);
+ const byId=new Map(c.DB.stock.map(e=>[e.id>>>0,e]));
+ const hex=h=>h.split(' ').map(x=>parseInt(x,16));
+ // The reporter's dumps (B1on 1.21, 21 November 2026): A0, A1, and four with bass drives.
+ const D={
+  '01':'f0 52 00 65 28 10 21 00 40 02 03 50 00 10 0a 00 4a 23 28 02 00 00 00 00 00 00 21 00 20 42 0a 02 50 00 0c 00 01 00 25 03 00 00 00 00 64 00 00 21 00 20 0a 03 70 14 00 0c 60 01 45 04 20 00 00 00 00 64 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 00 32 04 00 00 00 20 03 00 00 00 00 55 4b 20 47 00 72 6f 6f 76 65 20 00 f7',
+  '02':'f0 52 00 65 28 40 21 00 00 42 05 08 00 00 64 00 00 00 00 00 00 00 00 00 00 00 60 01 00 03 50 06 58 02 64 00 02 00 0c 00 00 00 00 00 00 05 00 00 01 00 10 35 70 04 00 50 40 03 01 0c 00 00 00 00 00 00 00 00 02 01 00 0c 19 00 00 64 60 00 00 0f 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 64 04 00 00 00 20 03 00 00 00 00 53 4c 41 50 00 20 20 20 20 20 20 00 f7',
+  '05':'f0 52 00 65 28 18 41 00 00 02 01 20 00 00 1d 60 04 00 00 00 00 01 00 00 00 00 21 00 40 41 42 02 40 00 0b 20 44 20 29 67 00 00 00 00 00 04 00 31 00 00 04 02 50 16 00 09 00 21 01 01 41 00 10 00 00 00 00 21 00 01 20 0a 02 40 00 09 20 60 41 02 0c 60 00 00 00 00 64 00 01 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 5a 04 00 00 00 20 03 00 00 00 00 72 75 66 66 00 20 20 20 20 20 20 00 f7',
+  '31':'f0 52 00 65 28 00 6b 00 00 02 08 20 01 10 09 00 00 0c 00 00 00 05 00 00 00 00 01 00 40 00 02 0f 00 00 23 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 64 04 00 00 00 20 03 00 00 00 00 53 74 75 64 00 69 6f 20 20 20 20 00 f7',
+  '38':'f0 52 00 65 28 02 71 01 00 0c 0c 30 00 30 50 20 00 0c 00 00 00 00 00 00 00 00 41 00 00 40 02 0b 48 00 64 00 00 00 00 00 00 00 00 00 00 28 00 41 00 40 02 0f 50 03 00 64 60 40 22 62 20 00 01 00 00 18 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 00 64 04 00 00 00 20 03 00 00 00 00 4c 6f 77 20 00 46 69 20 20 20 20 00 f7',
+  '41':'f0 52 00 65 28 00 21 00 20 0a 03 70 00 28 0c 60 01 45 04 00 00 01 00 00 64 00 21 00 00 42 42 08 50 00 08 40 03 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 3c 04 00 00 00 20 03 00 00 00 00 43 61 70 70 00 6e 20 48 6f 6f 6b 00 f7'
+ };
+ const fx=p=>JSON.parse(JSON.stringify(p.fx.slice(0,5).filter(f=>f[1]).map(f=>[f[0],byId.get(f[1]>>>0)?.name,f.slice(2,2+byId.get(f[1]>>>0).params.length)])));
+ // A0 and A1 as the pedal shows them (the reporter's tables); the DB's display offsets give Bass 2, Mid_F 200 Hz and the rest.
+ let p=c.g1Decode(hex(D['01']));assert.equal(p.name,'UK Groove');assert.equal(p.maxfx,3);
+ assert.deepEqual(fx(p),[[1,'BassDrive',[12,10,10,80,30,65,17]],[1,'SVT',[10,10,12,12,40,25,0,0,50]],[1,'SVT',[12,14,12,15,40,38,0,1,50]]]);
+ p=c.g1Decode(hex(D['02']));assert.equal(p.name,'SLAP');assert.equal(p.maxfx,4);
+ assert.deepEqual(fx(p).map(f=>[f[0],f[1]]),[[1,'ZNR'],[0,'TrgHldDly'],[0,'PitchDly'],[0,'Vibrato']]);
+ assert.deepEqual(fx(c.g1Decode(hex(D['05']))).map(f=>f[1]),['Bass OD','BassDrive','Ba GEQ','SVT']);
+ assert.deepEqual(fx(c.g1Decode(hex(D['31']))).map(f=>f[1]),['160 Comp','DI5']);
+ assert.deepEqual(fx(c.g1Decode(hex(D['38']))).map(f=>f[1]),['Ba Ensmbl','M Comp','AC Bs Pre']);
+ assert.deepEqual(fx(c.g1Decode(hex(D['41']))).map(f=>f[1]),['SVT','Ba Boost']);
+ for(const h of Object.values(D)){
+  const d=hex(h);p=c.g1Decode(d);
+  for(const [,name,k] of fx(p)){const e=c.DB.stock.find(x=>x.name===name);e.params.forEach((q,i)=>q.max>0&&assert(k[i]<=q.max,name+' '+q.name));}
+  assert.deepEqual(Array.from(c.g1Encode(p,d)),d);                       // written back byte for byte
+  assert.deepEqual(c.g1Decode(c.g1Encode(p,null)).fx,p.fx);               // and onto a blank patch, the drives' bits included
  }
 });
 test('MIDISTOMP routing: a drop places the effect at that spot in the lane',()=>{
