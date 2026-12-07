@@ -717,7 +717,7 @@
   </div>
   <details id="fxZoomBox"><summary>Zoom's effects on the pedal</summary>
     <p class="hint">Zoom's own effects fill most of the pedal (about 683 of its 700 blocks): removing ones you never use is how to make room. Patches that use a removed effect show an empty slot. Put one back from Zoom's updater (below) or a backup, so back up all files first. Only effects in the pedal's effect list are offered; files the pedal keeps for itself are not.</p>
-    <div class="bar"><button id="fxZoomList" type="button" title="Reads every effect's ID from the pedal: about half a minute the first time">List them</button><button id="fxZoomRemoveSel" type="button" hidden disabled title="Removes every ticked effect in one go: the effect list is written once, then the files are deleted">Remove selected</button><button id="fxZoomSelAll" type="button" hidden>Select all</button><button id="fxZoomClearSel" type="button" hidden>Clear ticks</button></div>
+    <div class="bar"><button id="fxZoomList" type="button" title="Reads every effect's ID from the pedal: about half a minute the first time">List them</button><button id="fxZoomCleanOrphans" type="button" title="Find and delete Zoom .ZDL files that are no longer in FLST_SEQ.ZDT (left over after an interrupted removal)">Clean orphans</button><button id="fxZoomRemoveSel" type="button" hidden disabled title="Removes every ticked effect in one go: the effect list is written once, then the files are deleted">Remove selected</button><button id="fxZoomSelAll" type="button" hidden>Select all</button><button id="fxZoomClearSel" type="button" hidden>Clear ticks</button></div>
     <p class="hint" id="fxZoomTickHint" hidden>Tick the effects to remove (Shift-click ticks a range, or Select all), then click Remove selected. At least one effect has to stay on the pedal: to remove all of Zoom's, install yours first.</p>
     <p id="fxZoomStatus" class="hint" role="status" aria-live="polite"></p>
     <div id="fxZoomRows" class="fx-rows" role="table" aria-label="Zoom's effects on the pedal"></div>
@@ -729,8 +729,8 @@
     <div id="fxStockRows" class="fx-rows" role="table" aria-label="Zoom's effects in the updater"></div>
   </details>
   <details><summary>Install a file from your computer</summary>
-    <p class="hint">For files made by the NAM and cab loaders (NAM… and C… files). Other files are refused.</p>
-    <div class="bar"><input type="file" id="fxFile" accept=".ZDL,.zdl" aria-label="Choose a .ZDL file"><button id="fxInstallFile" type="button">Install it</button></div>
+    <p class="hint">Select one or more .ZDL files (NAM/cab loader files or third-party effect packs). Each file is checked for ZDL format, free space, and effect-ID clashes before writing, and read back afterwards.</p>
+    <div class="bar"><input type="file" id="fxFile" accept=".ZDL,.zdl" multiple aria-label="Choose .ZDL file(s)"><button id="fxInstallFile" type="button">Install it</button></div>
   </details>
   <details id="fxCheckBox"><summary>Check effect files before installing</summary>
     <p class="hint">Before you install effects from other projects, here or with Zoom Effect Manager: choose the files, or the folder you install from, and this lists the ones that can't go on one pedal together. Two effects with the same effect ID can freeze the pedal at boot. No pedal needed; if you've read the pedal above, the effects on it are checked too. The files are read in this browser; nothing is uploaded.</p>
@@ -4973,11 +4973,11 @@ function fsRoomCheck(name,bytes,oldBytes){
   if(oldBytes==null&&r.files+1>r.maxFiles)throw new Error("The pedal has no free file slot ("+r.files+" of "+r.maxFiles+" used). Remove an effect first.");
   if(r.used+need>r.blocks-spare)throw new Error("Not enough room on the pedal for "+name+": it needs "+fsBlocks(bytes)+" block(s), and "+r.used+" of "+r.blocks+" are used ("+Math.max(0,r.free)+" free, "+spare+" kept spare). Remove an effect first.");
 }
-async function fsInstall_(name,data,{stock=false,confirmed=false,rescan=true}={}){
+async function fsInstall_(name,data,{stock=false,customFile=false,confirmed=false,rescan=true}={}){
   fsCanWrite();
   const info=fsInfo(data);
   if(!info)throw new Error(name+" is not an effect file.");
-  if(!stock&&!fsOurs(name,info))throw new Error(name+" is not one of this project's effects or a NAM/cab loader file; it is not installed here.");
+  if(!stock&&!customFile&&!fsOurs(name,info))throw new Error(name+" is not one of this project's effects or a NAM/cab loader file; it is not installed here.");
   if(!fsFiles)await fsScan();
   const existing=fsFiles.files.find(f=>f.name.toUpperCase()===name.toUpperCase());
   if(existing&&existing.info===undefined)existing.info=await fsHead(existing);
@@ -5851,11 +5851,39 @@ async function fsRestore_(){
   await fsScan();
   say("Restored "+plan.write.length+" effect files"+(sameList?"":" and the effect list")+", every one read back identical. Power-cycle the pedal."+skipped);
 }
+const FS_SYSTEM_ZDLS=new Set(["CMN_DRV.ZDL","LINESEL.ZDL"]);
+async function fsCleanOrphans_(){
+  fsCanWrite();
+  if(!fsFiles)await fsScan_();
+  await fsAllIds(t=>{$("fxZoomStatus").textContent=t;});
+  fsProg("Reading the effect list",4108);
+  const flst=await fsRead(FS_LIST,256,fsProgAdd);
+  if(flst.length!==4108)throw new Error("Could not read FLST_SEQ.ZDT cleanly.");
+  const orphans=fsFiles.files
+    .map(f=>({f,e:fsZoomOf(f.name,f.info)}))
+    .filter(x=>x.e&&!FS_SYSTEM_ZDLS.has(x.f.name.toUpperCase())&&!fsListHas(flst,x.f.name));
+  if(!orphans.length){fsSay("No orphan Zoom effect files found.");return false;}
+  const blocks=orphans.reduce((t,x)=>t+fsBlocks(x.f.size),0);
+  const names=orphans.slice(0,20).map(x=>x.e.name+" ("+x.f.name+")").join(", ")+(orphans.length>20?" and "+(orphans.length-20)+" more":"");
+  if(!confirm("Delete "+orphans.length+" orphan .ZDL files (not in FLST_SEQ.ZDT), freeing "+blocks+" blocks?\n\n"+names))return false;
+  fsProg("Deleting "+orphans.length+" orphan files",orphans.length);
+  for(const [i,{f}] of orphans.entries()){
+    fsSay("Deleting orphan "+f.name+" ("+(i+1)+" of "+orphans.length+")…");
+    await fsDelete(f.name);fsProgAdd(1);
+  }
+  log("effects: cleaned "+orphans.length+" orphan files: "+orphans.map(x=>x.f.name).join(", "));
+  fsZoomFlst=flst;
+  await fsScan_();
+  fsSay("Deleted "+orphans.length+" orphan files ("+blocks+" blocks freed).");
+  return true;
+}
+const fsCleanOrphans=()=>fsJobRun(null,fsCleanOrphans_);
 $("fxScan").onclick=midiAction(fsScan);
 $("fxBackup").onclick=midiAction(fsBackup);
 $("fxRestore").onclick=midiAction(fsRestore);
 $("fxReadUpdater").onclick=midiAction(fsReadUpdater);
 $("fxZoomList").onclick=midiAction(fsZoomList);
+$("fxZoomCleanOrphans").onclick=midiAction(fsCleanOrphans);
 $("fxZoomRemoveSel").onclick=midiAction(()=>fsRemoveMany([...fsZoomSel]));
 $("fxZoomClearSel").onclick=()=>{fsZoomSel.clear();fsRenderZoom();};
 $("fxZoomSelAll").onclick=()=>{for(const n of fsZoomListed)fsZoomSel.add(n);fsRenderZoom();};
@@ -5886,9 +5914,20 @@ $("fxCabSlot").onchange=()=>{$("fxCabSlot").dataset.picked=$("fxCabSlot").value;
 $("fxCabInstall").onclick=midiAction(fsCabInstall);
 fsRenderNam();
 $("fxInstallFile").onclick=midiAction(async()=>{
-  const f=$("fxFile").files[0];if(!f){banner("Choose a .ZDL file first.");return;}
+  const files=[...$("fxFile").files];if(!files.length){banner("Choose a .ZDL file first.");return;}
   await fsLoadIndex();
-  await fsInstall(f.name,Array.from(new Uint8Array(await f.arrayBuffer())));
+  if(files.length===1){
+    const f=files[0];
+    await fsInstall(f.name,Array.from(new Uint8Array(await f.arrayBuffer())),{customFile:true});
+    return;
+  }
+  if(!confirm("Install "+files.length+" .ZDL files ("+files.map(f=>f.name).join(", ")+")? Each file is checked for ID clashes and read back after writing. Don't touch the pedal or the cable."))return;
+  let ok=0;
+  for(const [i,f] of files.entries()){
+    fsSay("Installing "+(i+1)+" of "+files.length+": "+f.name+"…");
+    if(await fsInstall(f.name,Array.from(new Uint8Array(await f.arrayBuffer())),{customFile:true,confirmed:true,rescan:i===files.length-1}))ok++;
+  }
+  fsSay("Installed "+ok+" of "+files.length+" files. Power-cycle the pedal.");
 });
 fsLoadIndex().then(fsRender).catch(()=>{});
 
