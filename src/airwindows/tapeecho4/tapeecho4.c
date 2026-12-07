@@ -19,17 +19,22 @@
 
 #include "tapeecho4_params.h"
 #include "../common/zoom_params.h"
+#include "../common/zoom_time_sync.h"
 #include "../common/tape_controls.h"
 
 #ifndef TAPEECHO4_AUDIO_FUNC
 #define TAPEECHO4_AUDIO_FUNC Fx_DLY_TapeEcho4
 #endif
 
+#ifdef __TI_COMPILER_VERSION__
 #define TAPEECHO4_DO_PRAGMA(x) _Pragma(#x)
 #define TAPEECHO4_EXPAND_PRAGMA(x) TAPEECHO4_DO_PRAGMA(x)
 #define TAPEECHO4_CODE_SECTION(func) TAPEECHO4_EXPAND_PRAGMA(CODE_SECTION(func, ".audio"))
 #define TAPEECHO4_ALWAYS_INLINE(func) TAPEECHO4_EXPAND_PRAGMA(FUNC_ALWAYS_INLINE(func))
 TAPEECHO4_CODE_SECTION(TAPEECHO4_AUDIO_FUNC)
+#else
+#define TAPEECHO4_ALWAYS_INLINE(func)
+#endif
 
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
@@ -396,7 +401,9 @@ void TAPEECHO4_AUDIO_FUNC(unsigned int *ctx)
         return;
     }
 
-    float tempoNorm = zoom_param_norm01(params[TAPEECHO4_TEMPO_SLOT], TAPEECHO4_TEMPO_DEFAULT_NORM);
+    int timeRaw = zoom_time_raw_from_param(params[TAPEECHO4_TIME_SLOT],
+                                           TAPEECHO4_TIME_UI_DEFAULT,
+                                           TAPEECHO4_TIME_UI_MAX);
     float divNorm = zoom_param_norm01(params[TAPEECHO4_DIV_SLOT], TAPEECHO4_DIV_DEFAULT_NORM);
     float feedNorm = zoom_param_norm01(params[TAPEECHO4_FEED_SLOT], TAPEECHO4_FEED_DEFAULT_NORM);
     float flutter = zoom_param_norm01(params[TAPEECHO4_FLUTTER_SLOT], TAPEECHO4_FLUTTER_DEFAULT_NORM);
@@ -406,9 +413,17 @@ void TAPEECHO4_AUDIO_FUNC(unsigned int *ctx)
     float spring = zoom_param_norm01(params[TAPEECHO4_SPRING_SLOT], TAPEECHO4_SPRING_DEFAULT_NORM);
     float mix = zoom_param_norm01(params[TAPEECHO4_MIX_SLOT], TAPEECHO4_MIX_DEFAULT_NORM);
 
-    float bpm = 40.0f + tempoNorm * 160.0f;
-    float beatSamples = 2646000.0f * recip_approx_pos(bpm);
-    float baseDelay = beatSamples * te4_division(divNorm);
+    float baseDelay;
+    if (timeRaw >= ZOOM_TIME_RAW_MS_START) {
+        int delayMs = zoom_time_raw_to_ms(timeRaw, 10);
+        baseDelay = (float)delayMs * 44.1f;
+    } else {
+        float bpm = (timeRaw == ZOOM_TIME_RAW_SYNC)
+                        ? zoom_zmt_bpm(120.0f)
+                        : (float)(39 + timeRaw);
+        float beatSamples = 2646000.0f * recip_approx_pos(bpm);
+        baseDelay = beatSamples * te4_division(divNorm);
+    }
     baseDelay = te4_clampf(baseDelay, TAPEECHO4_MIN_DELAY_F, TAPEECHO4_MAX_DELAY_F);
     float feedback = spool_feedback(feedNorm);
 
@@ -420,4 +435,9 @@ void TAPEECHO4_AUDIO_FUNC(unsigned int *ctx)
         fxBuf[i] = sL;
         fxBuf[i + 8] = sR;
     }
+}
+
+int ZDL_GetLabel_0(unsigned int value, char *out)
+{
+    return zoom_time_format_pedal(value, 10u, (unsigned int)TAPEECHO4_TIME_UI_MAX, out);
 }

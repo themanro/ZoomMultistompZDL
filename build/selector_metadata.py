@@ -84,11 +84,16 @@ SELECTORS={
    'Chara':groups(['2Pole','4Pole'],lambda r:r,1),
  },
 }
+TIME_FORMATS={'Spool':10,'Spiral':36,'Hydra':10}
 def attach_selectors(effect):
+    min_ms=TIME_FORMATS.get(effect['name'])
     for p in effect['params']:
         choices=SELECTORS.get(effect['name'],{}).get(p['name'])
         if choices and choices[-1]['to']==p['max']:
             p['choices']=choices
+        if min_ms is not None and p['name']=='Time' and p['max']>=202:
+            p['fmt']='sync_bpm_ms'
+            p['minMs']=min_ms
     return effect
 
 def pedal_label(label):

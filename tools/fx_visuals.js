@@ -66,6 +66,21 @@
     size: /^(size|bigness|room)$/i, cut: /^(cutoff|cntr|cut|freq|tune|midf)$/i, reso: /^(reso|q)$/i,
   };
 
+  function syncTimeSec(q, beats, minMs) {
+    const tr = q.raw(/^time$/i, -1);
+    if (tr < 0) {
+      const tp = Math.max(40, Math.min(240, q.raw(/^tempo$/i, 120) || 120));
+      return { sec: beats * 60 / tp, bpm: tp, directMs: false };
+    }
+    if (tr >= 202) {
+      const eff = tr + ((minMs - 10) >> 1);
+      const ms = Math.max(minMs, eff <= 247 ? 10 + (eff - 202) * 2 : eff <= 327 ? 105 + (eff - 248) * 5 : 510 + (eff - 328) * 10);
+      return { sec: ms * 0.001, bpm: 120, directMs: true };
+    }
+    const bpm = tr === 0 ? Math.max(40, Math.min(250, (typeof window !== "undefined" && window.patch && window.patch.tempo) || 120)) : (39 + tr);
+    return { sec: beats * 60 / bpm, bpm, directMs: false };
+  }
+
   /* ---- shared drawing bits ------------------------------------------- */
   function waveTable(r, n) {                 // a loop of decaying hits, per column (top, bottom)
     const top = new Float32Array(n), bot = new Float32Array(n);
@@ -1473,8 +1488,7 @@
       const ch = di >= 0 && ps[di].choices, raw = q.raw(/^div$/i, 30);
       const idx = ch ? Math.max(0, ch.findIndex(c => raw >= c.from && raw <= c.to)) : Math.min(7, (raw / 12.5) | 0);
       const beats = [0.125, 1 / 6, 0.25, 1 / 3, 0.5, 0.75, 1, 1.5][idx] ?? 0.25;
-      const tempo = Math.max(40, Math.min(240, q.raw(/^tempo$/i, 120) || 120));
-      const period = beats * 60 / tempo;
+      const period = syncTimeSec(q, beats, 36).sec;
       const fb = q(R.fb, 0.6) * 0.965, rise = q(/^rise$/i, 0.62), glide = q(/^glide$/i, 0.45);
       const span = q(/^span$/i, 0.45), tone = q(R.tilt, 0.5), mix = q(R.mix, 0.5);
       const loss = fb * (0.7 + 0.3 * tone);                          // what a repeat keeps
@@ -1531,8 +1545,9 @@
       const ps = v.e.params || [], di = ps.findIndex(p => /^div$/i.test(p.name));
       const ch = di >= 0 && ps[di].choices, raw = q.raw(/^div$/i, 42);
       const idx = ch ? Math.max(0, ch.findIndex(c => raw >= c.from && raw <= c.to)) : Math.min(7, (raw / 12.5) | 0);
-      const tempo = Math.max(40, Math.min(240, q.raw(/^tempo$/i, 120) || 120));
-      const grain = idx === 0, W = grain ? 256 / 44100 : [0, 0.125, 1 / 6, 0.25, 1 / 3, 0.5, 0.75, 1][idx] * 60 / tempo;
+      const tInfo = syncTimeSec(q, [0, 0.125, 1 / 6, 0.25, 1 / 3, 0.5, 0.75, 1][idx] || 0.25, 10);
+      const tempo = tInfo.bpm;
+      const grain = idx === 0 && !tInfo.directMs, W = grain ? 256 / 44100 : tInfo.sec;
       const fast = q(/^fast$/i, 0.7), slow = q(/^slow$/i, 0.55), tone = q(R.tilt, 0.45), mix = q(R.mix, 0.5);
       const step = 30 / tempo, V = Math.max(1.2, Math.min(3.2, grain ? 2 : W * 7)), X1 = 246, pps = (X1 - 6) / V;
       const lanes = { fast: 41, dry: 82, slow: 123 }, H = 40;
@@ -2133,8 +2148,8 @@
     spool(g, q, v, t, C, dt) {
       const s = v.s, T = tones(C), col = (a, c) => css(lerp3(T.bg, c, clamp(a)));
       if (!s.init) { s.init = 1; s.r = rng(v.e.id || 113); s.marks = []; s.next = 0.2; s.rot = 0; s.spr = 0; }
-      const bpm = Math.max(40, Math.min(240, q.raw(/^tempo$/i, 120) || 120)), divi = Math.min(5, Math.floor(q.raw(/^div$/i, 67) / 16.7));
-      const delay = [0.25, 1 / 3, 0.5, 0.75, 1, 1.5][divi] * 60 / bpm, feed = q(/^feed$/i, 0.35), flut = q(/^flutter$/i, 0.35), wow = q(/^wow$/i, 0.25);
+      const divi = Math.min(5, Math.floor(q.raw(/^div$/i, 67) / 16.7));
+      const delay = syncTimeSec(q, [0.25, 1 / 3, 0.5, 0.75, 1, 1.5][divi], 10).sec, feed = q(/^feed$/i, 0.35), flut = q(/^flutter$/i, 0.35), wow = q(/^wow$/i, 0.25);
       const wear = q(/^wear$/i, 0.55), drive = q(R.drive, 0.35), spring = q(/^spring$/i, 0), mix = q(R.mix, 0.35);
       const RL = [52, 50], RR = [204, 50], rad = 26, recX = 92, playX = 92 + 40 + 60 * Math.min(1, delay / 0.75), tapeY = 96;
       const speed = 60 * (1 + wow * 0.06 * Math.sin(t * 1.3) + flut * 0.02 * Math.sin(t * 23));

@@ -53,17 +53,22 @@
 #include <stdint.h>
 
 #include "../../airwindows/common/zoom_params.h"
+#include "../../airwindows/common/zoom_time_sync.h"
 #include "spiral_params.h"
 
 #ifndef SPIRAL_AUDIO_FUNC
 #define SPIRAL_AUDIO_FUNC Fx_DLY_Spiral
 #endif
 
+#ifdef __TI_COMPILER_VERSION__
 #define SPIRAL_DO_PRAGMA(x) _Pragma(#x)
 #define SPIRAL_EXPAND_PRAGMA(x) SPIRAL_DO_PRAGMA(x)
 #define SPIRAL_CODE_SECTION(f) SPIRAL_EXPAND_PRAGMA(CODE_SECTION(f, ".audio"))
-
+#define SPIRAL_ALWAYS_INLINE(f) SPIRAL_EXPAND_PRAGMA(FUNC_ALWAYS_INLINE(f))
 SPIRAL_CODE_SECTION(SPIRAL_AUDIO_FUNC)
+#else
+#define SPIRAL_ALWAYS_INLINE(f)
+#endif
 
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
@@ -80,7 +85,8 @@ SPIRAL_CODE_SECTION(SPIRAL_AUDIO_FUNC)
 #define SP_D_CEIL    120000      /* ~2.72 s, inside the 2.97 s ring with headroom */
 #define SP_SR_X60    2646000.0f  /* 44100 * 60: samples per quarter = this / BPM */
 #define SP_BPM_MIN   40.0f
-#define SP_BPM_MAX   240.0f
+#define SP_BPM_MAX   250.0f
+#define SP_START_MS  36
 /* Quadratic seed for 1/BPM through 40/140/240, refined by 4 Newton-Raphson
  * steps (r = r*(2 - B*r)). Multiplies only -- a runtime divide would pull in
  * __c6xabi_divf, which is a freeze class. Worst relative error over the whole
@@ -124,6 +130,7 @@ typedef struct SpiralState {
     int32_t cool;
 } SpiralState;
 
+SPIRAL_ALWAYS_INLINE(sp_soft)
 static inline float sp_soft(float x)
 {
     if (x > 1.0f) return 1.0f;
@@ -131,6 +138,7 @@ static inline float sp_soft(float x)
     return 1.5f * x - 0.5f * x * x * x;
 }
 
+SPIRAL_ALWAYS_INLINE(sp_abs)
 static inline float sp_abs(float x) { return x < 0.0f ? -x : x; }
 
 /* Denormals are a documented freeze/stall class on this DSP and only `lp` was
@@ -138,12 +146,14 @@ static inline float sp_abs(float x) { return x < 0.0f ? -x : x; }
  * ramp += k*(1-ramp), so once it settles, (1 - ramp) is a denormal on EVERY
  * sample thereafter -- which is exactly why the rise "stopped working after it
  * had been on for a while". The envelopes do the same during silence. */
+SPIRAL_ALWAYS_INLINE(sp_flush)
 static inline float sp_flush(float x)
 {
     if (x < SP_DENORM && x > -SP_DENORM) return 0.0f;
     return x;
 }
 
+SPIRAL_ALWAYS_INLINE(sp_read)
 static inline float sp_read(const float *buf, float pos)
 {
     int32_t i0 = (int32_t)pos;
@@ -153,6 +163,7 @@ static inline float sp_read(const float *buf, float pos)
     return buf[a] * (1.0f - fr) + buf[b] * fr;
 }
 
+SPIRAL_ALWAYS_INLINE(sp_wrap)
 static inline float sp_wrap(float pos)
 {
     if (pos >= (float)SP_BUF) pos -= (float)SP_BUF;
@@ -202,7 +213,9 @@ void SPIRAL_AUDIO_FUNC(unsigned int *ctx)
     }
 
     float dv = zoom_param_norm01(params[SPIRAL_DIV_SLOT],    SPIRAL_DIV_DEFAULT_NORM);
-    float tp = zoom_param_norm01(params[SPIRAL_TEMPO_SLOT],  SPIRAL_TEMPO_DEFAULT_NORM);
+    int timeRaw = zoom_time_raw_from_param(params[SPIRAL_TIME_SLOT],
+                                           SPIRAL_TIME_UI_DEFAULT,
+                                           SPIRAL_TIME_UI_MAX);
     float fn = zoom_param_norm01(params[SPIRAL_FEEDBK_SLOT], SPIRAL_FEEDBK_DEFAULT_NORM);
     float rn = zoom_param_norm01(params[SPIRAL_RISE_SLOT],   SPIRAL_RISE_DEFAULT_NORM);
     float gn = zoom_param_norm01(params[SPIRAL_GLIDE_SLOT],  SPIRAL_GLIDE_DEFAULT_NORM);
@@ -210,31 +223,38 @@ void SPIRAL_AUDIO_FUNC(unsigned int *ctx)
     float on = zoom_param_norm01(params[SPIRAL_TONE_SLOT],   SPIRAL_TONE_DEFAULT_NORM);
     float mix = zoom_param_norm01(params[SPIRAL_MIX_SLOT],   SPIRAL_MIX_DEFAULT_NORM);
 
-    /* Tempo knob reads straight as BPM so the pedal's own number is the tempo. */
-    float bpm = tp * SP_BPM_MAX;
-    if (bpm < SP_BPM_MIN) bpm = SP_BPM_MIN;
-    else if (bpm > SP_BPM_MAX) bpm = SP_BPM_MAX;
+    int32_t D;
+    if (timeRaw >= ZOOM_TIME_RAW_MS_START) {
+        int delayMs = zoom_time_raw_to_ms(timeRaw, SP_START_MS);
+        D = (int32_t)((float)delayMs * 44.1f + 0.5f);
+    } else {
+        float bpm = (timeRaw == ZOOM_TIME_RAW_SYNC)
+                        ? zoom_zmt_bpm(120.0f)
+                        : (float)(39 + timeRaw);
+        if (bpm < SP_BPM_MIN) bpm = SP_BPM_MIN;
+        else if (bpm > SP_BPM_MAX) bpm = SP_BPM_MAX;
 
-    float r = SP_RSEED_A + SP_RSEED_B * bpm + SP_RSEED_C * bpm * bpm;
-    r = r * (2.0f - bpm * r);
-    r = r * (2.0f - bpm * r);
-    r = r * (2.0f - bpm * r);
-    r = r * (2.0f - bpm * r);
-    float quarter = SP_SR_X60 * r;          /* samples per quarter note */
+        float r = SP_RSEED_A + SP_RSEED_B * bpm + SP_RSEED_C * bpm * bpm;
+        r = r * (2.0f - bpm * r);
+        r = r * (2.0f - bpm * r);
+        r = r * (2.0f - bpm * r);
+        r = r * (2.0f - bpm * r);
+        float quarter = SP_SR_X60 * r;          /* samples per quarter note */
 
-    /* Division ladder. if/else, never switch: a jump table is unreachable in a
-     * ZDL and hard-freezes the DSP. */
-    float divMul;
-    if      (dv < 0.125f) divMul = 0.125f;                  /* 1/32          */
-    else if (dv < 0.250f) divMul = 0.1666667f;              /* 1/16 triplet  */
-    else if (dv < 0.375f) divMul = 0.25f;                   /* 1/16          */
-    else if (dv < 0.500f) divMul = 0.3333333f;              /* 1/8 triplet   */
-    else if (dv < 0.625f) divMul = 0.5f;                    /* 1/8           */
-    else if (dv < 0.750f) divMul = 0.75f;                   /* dotted 1/8    */
-    else if (dv < 0.875f) divMul = 1.0f;                    /* 1/4           */
-    else                  divMul = 1.5f;                    /* dotted 1/4    */
+        /* Division ladder. if/else, never switch: a jump table is unreachable in a
+         * ZDL and hard-freezes the DSP. */
+        float divMul;
+        if      (dv < 0.125f) divMul = 0.125f;                  /* 1/32          */
+        else if (dv < 0.250f) divMul = 0.1666667f;              /* 1/16 triplet  */
+        else if (dv < 0.375f) divMul = 0.25f;                   /* 1/16          */
+        else if (dv < 0.500f) divMul = 0.3333333f;              /* 1/8 triplet   */
+        else if (dv < 0.625f) divMul = 0.5f;                    /* 1/8           */
+        else if (dv < 0.750f) divMul = 0.75f;                   /* dotted 1/8    */
+        else if (dv < 0.875f) divMul = 1.0f;                    /* 1/4           */
+        else                  divMul = 1.5f;                    /* dotted 1/4    */
 
-    int32_t D = (int32_t)(quarter * divMul);
+        D = (int32_t)(quarter * divMul);
+    }
     if (D < SP_D_FLOOR) D = SP_D_FLOOR;
     else if (D > SP_D_CEIL) D = SP_D_CEIL;
 
@@ -334,4 +354,9 @@ void SPIRAL_AUDIO_FUNC(unsigned int *ctx)
      * the patch's life as a denormal. */
     st->ramp = (ramp > 0.99999f) ? 1.0f : ramp;
     st->cool = cool;
+}
+
+int ZDL_GetLabel_1(unsigned int value, char *out)
+{
+    return zoom_time_format_pedal(value, (unsigned int)SP_START_MS, (unsigned int)SPIRAL_TIME_UI_MAX, out);
 }

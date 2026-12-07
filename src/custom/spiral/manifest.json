@@ -15,10 +15,10 @@
       "comment": "Musical division of the tempo below: 1/32, 1/16T, 1/16, 1/8T, 1/8, dotted 1/8, 1/4, dotted 1/4. Default 30 lands on 1/16, which at 120 BPM is the 125 ms that the old Time=17 produced."
     },
     {
-      "name": "Tempo",
-      "max": 240,
-      "default": 120,
-      "comment": "BPM, read straight off the knob so the pedal's own number IS the tempo. Clamped to 40..240 in the DSP."
+      "name": "Time",
+      "max": 534,
+      "default": 0,
+      "comment": "0 = SYNC (MIDISTOMP ZMT transport block / 120 BPM fallback), 1..201 = 40..240 BPM (with Div), 202..534 = direct 36..2700 ms (Div bypassed)."
     },
     {
       "name": "Feedbk",
