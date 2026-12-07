@@ -3435,6 +3435,10 @@ function patchFromHex(txt){
     return {err:"not a Zoom patch dump (expects f0 52 .. 28 ... f7)"};
   return {bytes:b, dev:b[3]};
 }
+const MS_PATCH_DEVS=[0x58,0x5f,0x61]; // MS-50G, MS-60B, MS-70CDR share the 146-byte patch layout
+function msPatchCompatible(patchDev, pedalDev){
+  return patchDev===pedalDev || (MS_PATCH_DEVS.includes(patchDev) && MS_PATCH_DEVS.includes(pedalDev));
+}
 $("pastehex").onclick=midiAction(async()=>{
   const txt = await new Promise(resolve=>{
     const dialog=$("patchPasteDialog"),input=$("patchHexInput");input.value="";
@@ -3444,7 +3448,8 @@ $("pastehex").onclick=midiAction(async()=>{
   if(txt===null) return;
   const r = patchFromHex(txt);
   if(r.err){ banner("Not a patch: "+r.err); log("paste patch failed: "+r.err,"warn"); return; }
-  if(midiOut && r.dev !== DEVID) throw new Error("Patch device does not match the connected pedal.");
+  if(midiOut && !msPatchCompatible(r.dev, DEVID)) throw new Error("Patch device does not match the connected pedal.");
+  if(midiOut && r.dev !== DEVID) log(`converted patch header 0x${r.dev.toString(16)} -> 0x${DEVID.toString(16)}`);
   const b = r.bytes.slice(); b[3] = DEVID;
   const pp = decodePatch(b);
   log("pasted patch: " + JSON.stringify(pp.name) + " [" +
@@ -4563,7 +4568,8 @@ $("impsyx").onchange=midiAction(async ev=>{
   const d=Array.from(new Uint8Array(await file.arrayBuffer()));
   const parsed=patchFromHex(d.map(x=>x.toString(16).padStart(2,"0")).join(""));
   if(parsed.err)throw new Error(parsed.err);
-  if(midiOut&&parsed.dev!==DEVID)throw new Error("Patch device does not match the connected pedal.");
+  if(midiOut&&!msPatchCompatible(parsed.dev,DEVID))throw new Error("Patch device does not match the connected pedal.");
+  if(midiOut&&parsed.dev!==DEVID)log(`converted patch header 0x${parsed.dev.toString(16)} -> 0x${DEVID.toString(16)}`);
   d[3]=DEVID;rawPatch=d;rawFromPedal=d.slice();patch=decodePatch(d);dirty.clear();hasLocalEdits=true;editPatchGeneration=patchGeneration;render();
   if(midiOut)sendFullPatch();
 });

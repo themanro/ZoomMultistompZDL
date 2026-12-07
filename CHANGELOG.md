@@ -25,6 +25,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   light. Not yet tried on the pedal.
 
 ### Editor
+- **Sharing patches across MS-50G, MS-60B and MS-70CDR:** Paste patch and Import
+  `.syx` now accept 146-byte patches from any of the three MS pedals (`0x58`,
+  `0x5f`, `0x61`) when one of them is connected, rewriting the model byte to
+  the connected pedal's ID instead of refusing the patch, while still rejecting
+  mismatches with non-MS pedals (G1on / B1on).
 - **B1on (#15):** the editor reads a B1on's patches as it reads a G1on's: same
   134-byte format, five slots. Connect and Reload bank read all 100 patches (the
   G1on and the MS pedals stay at 50), with each effect named and its knobs as

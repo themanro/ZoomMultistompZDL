@@ -750,3 +750,11 @@ test('a file read whose block fails its checksum is read again, and progress is 
  await assert.rejects(c.fsRead('HORIZON.ZDL'),/failed its checksum 3 times.*Modwerk/);
  assert.equal(opens(),3);
 });
+test('MS-50G, MS-60B, and MS-70CDR patches convert across MS pedals while rejecting G1on/B1on mismatch',()=>{
+ const c=context();
+ vm.runInContext('const MS_PATCH_DEVS=[0x58,0x5f,0x61];\n'+fn('msPatchCompatible')+'\n'+fn('patchFromHex'),c);
+ for(const a of [0x58,0x5f,0x61])for(const b of [0x58,0x5f,0x61])assert.equal(c.msPatchCompatible(a,b),true);
+ assert.equal(c.msPatchCompatible(0x61,0x63),false);
+ assert.equal(c.msPatchCompatible(0x63,0x61),false);
+ assert.equal(c.msPatchCompatible(0x63,0x63),true);
+});
