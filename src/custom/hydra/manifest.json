@@ -5,7 +5,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_. Grouped under DLY with the rest of the pack; the mechanism is genuinely a multi-tap delay.",
   "fxid": 459,
   "fxid_comment": "0x01CB. Free: no stock effect uses it and it is not a retired custom alias (checked against tools/effects_db.json). Sits with the 450-458 custom block.",
-  "fxid_version": "1.00",
+  "fxid_version": "1.01",
   "flags_byte": 1,
   "params": [
     {

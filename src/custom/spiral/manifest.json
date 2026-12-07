@@ -5,7 +5,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_.",
   "fxid": 449,
   "fxid_comment": "0x01C1. Free: no stock effect uses it, not a retired custom alias (checked against tools/effects_db.json). Sits just below the 450-459 custom block.",
-  "fxid_version": "1.00",
+  "fxid_version": "1.01",
   "flags_byte": 1,
   "params": [
     {

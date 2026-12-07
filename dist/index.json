@@ -239,9 +239,9 @@
    "name": "Hydra",
    "gid": 8,
    "fxid": 459,
-   "version": "1.00",
-   "bytes": 10502,
-   "sha256": "643cf62329064034e83f8b670881664b44568fd874eeb0f246f98684b9357ac3"
+   "version": "1.01",
+   "bytes": 11454,
+   "sha256": "cfcb363bef17ac0fa0318566bd4a195220a646da31baa03783698d38e26eb33a"
   },
   {
    "file": "Klang.ZDL",
@@ -401,18 +401,18 @@
    "name": "Spiral",
    "gid": 8,
    "fxid": 449,
-   "version": "1.00",
-   "bytes": 12734,
-   "sha256": "ed3b6c57ee3b5b83216eadbf2623514ab5dfc90b43f6c183556fd96c142f8f2d"
+   "version": "1.01",
+   "bytes": 13630,
+   "sha256": "1bdf865f340a8544a75591f82f1dd42566c98bbf9026ef407fac3dfc3c403bf3"
   },
   {
    "file": "Spool.ZDL",
    "name": "Spool",
    "gid": 8,
    "fxid": 914,
-   "version": "1.02",
-   "bytes": 20746,
-   "sha256": "66645a569daddec93d7260e53b3c6e7b95d062b705c76c3595edeb16164e0aba"
+   "version": "1.03",
+   "bytes": 21318,
+   "sha256": "57b7c1c40a2f6e54785c3676c7458b8c22b97f2aacade4cd0b8b69f1e3684050"
   },
   {
    "file": "Stasis.ZDL",
