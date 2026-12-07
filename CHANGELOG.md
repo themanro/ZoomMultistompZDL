@@ -25,6 +25,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   light. Not yet tried on the pedal.
 
 ### Editor
+- **Store in the toolbar and MIDISTOMP Input rescaling:** `editor.html` places
+  the slot selector and **Store to pedal** in the chain toolbar alongside
+  Apply/Tempo instead of hiding them in Settings, and changing MIDISTOMP's
+  `Input` (`Mono` / `Stereo`) re-sends a set routing `Mode` so its CC scales
+  to the new input's range immediately.
 - **B1on (#15):** the editor reads a B1on's patches as it reads a G1on's: same
   134-byte format, five slots. Connect and Reload bank read all 100 patches (the
   G1on and the MS pedals stay at 50), with each effect named and its knobs as

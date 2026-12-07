@@ -435,7 +435,11 @@ function arrange(){
   // Above the chain: the status line, and the controls that act on the whole chain.
   const chainbar=document.createElement("div");chainbar.className="mw-chainbar";
   if($("operationStatus"))chainbar.appendChild($("operationStatus"));
-  const perf=document.querySelector('[aria-label="Pedal performance controls"]');if(perf)chainbar.appendChild(perf);
+  const perf=document.querySelector('[aria-label="Pedal performance controls"]');
+  if(perf){
+    for(const id of ["store","storebtn"])if($(id))perf.appendChild($(id));
+    chainbar.appendChild(perf);
+  }
   m.appendChild(chainbar);
   for(const id of ["emptyEditor","slots","modPanel","mstRouting"])if($(id))m.appendChild($(id));   // the routing panel: MIDISTOMP only
 
