@@ -57,6 +57,12 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   light. Not yet tried on the pedal.
 
 ### Editor
+- **Clean orphans and batch local `.ZDL` install:** *Zoom's effects on the pedal*
+  now has **Clean orphans** to delete stock `.ZDL` files left behind on flash when
+  an earlier removal stopped after updating `FLST_SEQ.ZDT` (keeping system files
+  `CMN_DRV.ZDL` and `LINESEL.ZDL` untouched). *Install a file from your computer*
+  now accepts multiple `.ZDL` files (including third-party packs), checking each
+  for free blocks and effect-ID clashes and reading it back after writing.
 - **B1on (#15):** the editor reads a B1on's patches as it reads a G1on's: same
   134-byte format, five slots. Connect and Reload bank read all 100 patches (the
   G1on and the MS pedals stay at 50), with each effect named and its knobs as
