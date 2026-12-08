@@ -124,6 +124,9 @@
   .mod-jack:hover,.mod-jack.target{border-color:var(--mod-accent);transform:scale(1.25)}
   .mod-jack.on{border-color:rgb(var(--src));background:radial-gradient(circle,rgb(var(--src)) 0 3px,var(--mod-face) 3.5px)}
   .mod-jack.dead{opacity:.35;cursor:not-allowed}
+  .lfo-out{position:absolute;top:-2px;right:0;width:16px;height:16px;min-height:0;padding:0;border-radius:50%;cursor:grab;z-index:2;
+    border:2px solid rgb(var(--src));background:radial-gradient(circle,var(--mod-hole) 0 3px,var(--mod-face) 3.5px);box-shadow:0 0 0 3px rgb(var(--src) / .15)}
+  .lfo-out:hover{box-shadow:0 0 0 5px rgb(var(--src) / .25)}
   .mod-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap}
   .mod-head h2{margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mod-muted)}
   .mod-head .hint{margin:0;max-width:80ch;font-size:12px}

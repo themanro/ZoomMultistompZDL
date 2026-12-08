@@ -35,6 +35,7 @@ from linker import LinkerConfig, ObjFile, link, params_from_manifest  # noqa: E4
 from manifest_params import write_param_header  # noqa: E402
 from zvis_build import Canvas, raw, c_bytes, dials, encode_zoom_rle, em_thumbnail  # noqa: E402
 from zdl_size_guard import check as size_check  # noqa: E402
+from slotmod_targets import targets  # noqa: E402
 from stack_guard import check as stack_check  # noqa: E402
 
 TI_ROOT = Path("/Applications/ti/ti-cgt-c6000_8.5.0.LTS")
@@ -75,46 +76,6 @@ def font() -> bytes:
         for col in range(3):
             out.append(sum(1 << r for r in range(5) if rows[r][col] == "1"))
     return bytes(out)
-
-
-def targets():
-    """(name, fxid, tag, knob maxes, knob names) of every effect LFO may move."""
-    out = []
-    for d in sorted((ROOT / "src" / "custom").iterdir()):
-        b = d / "build.py"
-        if not d.is_dir() or not b.exists():
-            continue
-        src = b.read_text()
-        if "synthesize_linesel_edit_handlers=True" not in src and not re.search(r"from zvis_build import[^\n]*\bbuild\b", src):
-            continue                                  # another edit-handler setup: knob storage not proven
-        m = d / "manifest_pedal.json"
-        if not m.exists():
-            m = d / "manifest.json"
-        if not m.exists():
-            continue
-        j = json.loads(m.read_text())
-        if j["gid"] != 8:
-            continue
-        tag = None
-        for c in sorted(d.glob("*.c")):
-            if c.name == "host.c":
-                continue
-            for mm in re.finditer(r"#define\s+\w*MAGIC\w*\s+0x([0-9A-Fa-f]{8})u?", c.read_text()):
-                v = int(mm.group(1), 16)
-                s = v.to_bytes(4, "big").decode("latin-1")
-                if all(ch.isdigit() or "A" <= ch <= "Z" for ch in s):
-                    tag = v
-                    break
-            if tag:
-                break
-        if not tag:
-            continue
-        params = [p for p in j["params"] if p.get("type", "knob") != "switch"]
-        out.append((j["effect_name"], j["fxid"], tag, [int(p.get("max", 100)) for p in params], [p["name"] for p in params]))
-    fx = [t[1] for t in out]
-    assert len(fx) == len(set(fx)), "two targets share an effect ID"
-    assert all(len(t[3]) <= 9 for t in out)
-    return out
 
 
 def background(cover=False):

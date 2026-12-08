@@ -39,15 +39,14 @@ extern unsigned int _Fx_DLY_LFO_Info[];
 #ifndef LFO_STAGE
 #define LFO_STAGE 2
 #endif
-/* Screen pace: a new frame no sooner than LFO_FRAME_CBS callbacks after the last one was shown,
- * about 5 a second. zvis alone allows one every 184 (~30 a second), and on an MS-70CDR running
- * MIDISTOMP 2.0.4 that starved the pedal's buttons while LFO's screen was up (stage 1 test,
- * 2026-12-02); at 1100 it responds. LFO_NOSCREEN: draw nothing, publish nothing. */
+/* Screen pace: zvis shows a frame every 184 callbacks (~30 a second), or every 1100 (~5) on
+ * MIDISTOMP, where 30 starved the pedal's buttons (LFO's stage 1 test, 2026-12-02; ZV_GAP_MST).
+ * LFO_FRAME_CBS adds a wait of its own after each frame (test builds). LFO_NOSCREEN: no screen. */
 #ifndef LFO_FRAME_CBS
-#define LFO_FRAME_CBS 1100u
+#define LFO_FRAME_CBS 0u
 #endif
 #define LFO_MAGIC   0x4C464F31u                    /* 'LFO1' */
-#define LFO_VERSION 1u
+#define LFO_VERSION 2u
 #define LFO_FXID    425u
 #define SLOT0       0x11F03000u
 #define SLOTSZ      212u
@@ -59,6 +58,11 @@ extern unsigned int _Fx_DLY_LFO_Info[];
 #define TOP         14                             /* the plot: rows TOP..BOT, columns 1..126 */
 #define BOT         34
 #define HIST        126u
+/* The knob moves every TICK-th callback (1378 a second): with Horizon in the chain, whose 330 KB of
+ * delay lines keep the cache cold, LFO's and ADSR's per-callback reads crackled (2026-12-02). */
+#define TICK        4u
+#define TICKF       4.0f
+#define RECHECK     1024u                          /* updates between full checks of a slot that passed one */
 
 #define LFO_IN_RAM(a) (((a) >= 0xC0000000u && (a) < 0xC8000000u) || ((a) >= 0x11800000u && (a) < 0x11840000u) \
                        || ((a) >= 0x11F00000u && (a) < 0x11F08000u))
@@ -76,6 +80,8 @@ typedef struct {
     uint32_t tempo, bpm100;         /* the header: 1 = synced to a tempo, its BPM x 100 */
     uint32_t clk, starts, cbs;      /* the transport: clock count, Starts, callbacks since the count moved */
     uint32_t dfx, dw;               /* NOT OURS: the slot record's ID word and the arena's first word, shown */
+    uint32_t tick;                  /* callbacks, for TICK */
+    uint32_t cslot, cfx, cidx, cage;/* the last slot that passed the full check: its ID word, table index, updates left */
     float base, wrote, range;       /* the knob's own value, the value written last, its maximum */
     float ph, ra, rb, u;            /* phase 0..1, random from / to, the plot's value 0..1 */
     unsigned char hist[HIST];       /* the plot: y per point, oldest at hpos */
@@ -166,8 +172,15 @@ static inline volatile float *lfo_target(LfoState *st, uint32_t s, uint32_t k, u
 {
     const volatile uint32_t *blk = (const volatile uint32_t *)(uintptr_t)(SLOT0 + SLOTSZ * s);
     volatile float *v;
-    uint32_t i = lfo_find(st, s, own);
+    uint32_t i, word = s != own ? ZV_U32(FXIDS + 44u * s + 4u) : 0u;
     float r;
+    /* The full check (lfo_find: the ID in the slot record, then the effect's tag in its state) when the slot
+     * or its ID word changed, and every RECHECK updates; in between, the ID word alone. */
+    if (s == st->cslot && word == st->cfx && st->cage && LFO_OK_PTR(blk[1])) { i = st->cidx; st->cage--; }
+    else {
+        i = lfo_find(st, s, own);
+        st->cslot = i == NONE ? NONE : s; st->cfx = word; st->cidx = i; st->cage = RECHECK;
+    }
     *idx = i;
     if (i == NONE) return 0;
     if (k > LFO_TG_NK[i]) { st->status = ST_NOKNOB; return 0; }
@@ -287,13 +300,19 @@ void Fx_DLY_LFO(uintptr_t *ctx)
         st->tslot = NONE; st->tknob = 1u; st->tidx = NONE; st->writing = 0;
         st->status = ST_OFF; st->sslot = 0; st->rng = 0x2545F491u; st->seg = 0; st->hpos = 0; st->step = 0; st->idle = 0;
         st->tempo = 0; st->bpm100 = 12000u; st->clk = 0; st->starts = 0; st->cbs = 0;
+        st->tick = 0; st->cslot = NONE; st->cfx = 0; st->cidx = NONE; st->cage = 0;
         st->base = 0.0f; st->wrote = 0.0f; st->range = 1.0f;
         st->ph = 0.0f; st->ra = 0.0f; st->rb = 0.0f; st->u = 0.5f;
         for (i = 0; i < HIST; ++i) st->hist[i] = (unsigned char)((TOP + BOT) / 2);
         zv_init(&st->z, LFO_FXID, info);
         return;
     }
+    if ((++st->tick & (TICK - 1u)) != 0u && st->step == 0u && st->z.phase == ZV_IDLE) {
+        if ((int)st->z.since < (int)ZV_GAP) st->z.since++;          /* between updates, nothing being drawn: */
+        return;                                                       /* zvis's frame clock, as zv_service keeps it */
+    }
     {
+        int modtick = (st->tick & (TICK - 1u)) == 0u;
         int on = params[0] >= 0.5f;
         uint32_t slot = lfo_knob(params[LFO_SLOT_SLOT], 6u);
         uint32_t k = lfo_knob(params[LFO_KNOB_SLOT], 8u) + 1u;
@@ -304,6 +323,7 @@ void Fx_DLY_LFO(uintptr_t *ctx)
         uint32_t mode = lfo_knob(params[LFO_MODE_SLOT], 2u);
         float ph = st->ph, w, d;
         int wrapped = 0;
+        if (!modtick) { if (!on) { st->step = 0; return; } goto screen; }   /* mid-drawing: only the screen */
 
         /* ---- the phase */
         st->tempo = 0;
@@ -315,17 +335,17 @@ void Fx_DLY_LFO(uintptr_t *ctx)
                     float pos, np;
                     if (clk != st->clk || starts != st->starts) { st->clk = clk; st->starts = starts; st->cbs = 0; }
                     else st->cbs++;
-                    pos = (float)st->cbs * (float)(int)bpm100 * 7.2562358e-7f;   /* clocks since the last one */
+                    pos = (float)st->cbs * (float)(int)bpm100 * (7.2562358e-7f * TICKF);   /* clocks since the last one */
                     if (pos > 0.999f) pos = 0.999f;
                     pos = ((float)(int)(clk - 1u) + pos) * LFO_SYNC_C[sync];
                     np = pos - (float)(int)pos;
                     wrapped = np < ph;
                     ph = np;
                 } else {
-                    ph += (float)(int)bpm100 * LFO_SYNC_K[sync];
+                    ph += (float)(int)bpm100 * LFO_SYNC_K[sync] * TICKF;
                 }
-            } else ph += LFO_RATE_INC[rate];
-        } else ph += LFO_RATE_INC[rate];
+            } else ph += LFO_RATE_INC[rate] * TICKF;
+        } else ph += LFO_RATE_INC[rate] * TICKF;
         if (ph >= 1.0f) { ph -= 1.0f; wrapped = 1; }
         if (wrapped) { st->ra = st->rb; st->rb = lfo_rand(st); }
         st->ph = ph;
@@ -376,6 +396,7 @@ void Fx_DLY_LFO(uintptr_t *ctx)
         }
 
         /* ---- the screen, a small piece a callback: background, header, then the plot 16 columns a step */
+screen:;
 #ifndef LFO_NOSCREEN
         {
             int visible = zv_visible(&st->z, (const uintptr_t *)ctx);

@@ -40,6 +40,14 @@
 #define ZV_RLE_CAP    1544u                    /* 1536 worst case + padding */
 #define ZV_ENC_STEP   32u                      /* raw bytes encoded per callback: 32 callbacks/frame */
 #define ZV_GAP        184u                     /* callbacks between redraws: ~30 frames/s */
+/* MIDISTOMP (its transport block's magic): at ~30 frames/s an MS-70CDR on 2.0.4 stopped
+ * reading its buttons while an animated screen was up (Horizon, LFO, 2026-12-02); at one
+ * frame per 1100 callbacks (~5/s) it responds. When a frame is shown, `since` restarts at
+ * ZV_GAP - ZV_GAP_MST instead of 0 if the magic is there: one read a frame, no state.
+ * Checked there, not in zv_init: in zv_init it cost Skull 128 bytes it doesn't have. */
+#define ZV_GAP_MST    1100
+#define ZV_MST_BLOCK  0x1181FF00u               /* MIDISTOMP's transport block, word 0 = magic */
+#define ZV_MST_MAGIC  0x5A4D5401u
 #define ZV_FW_MS70    1                        /* zv_fw_ok(): index into zv_fws[] + 1 */
 #define ZV_FW_G1ON    2
 #define ZV_NFW        2u
@@ -85,7 +93,7 @@ static const ZvFw zv_fws[ZV_NFW] = {
 enum { ZV_IDLE, ZV_ENCODE, ZV_SHOW };
 
 typedef struct {
-    unsigned phase, enc_pos, rle_n, rle_cur, rle_len, back, since, ok, fxid;
+    unsigned phase, enc_pos, rle_n, rle_cur, rle_len, back, since, ok, fxid;   /* since: compared signed, see ZV_GAP_MST */
     ZvFw fw;                                    /* the detected OS's entry (zv_init) */
     unsigned char frame[1024];
     unsigned char buf[2][ZV_RLE_CAP];
@@ -247,7 +255,7 @@ static inline void zv_submit(ZvState *z)
 ZV_INLINE(zv_service)
 static inline int zv_service(ZvState *z, unsigned *info, int visible)
 {
-    if (z->since < ZV_GAP) z->since++;
+    if ((int)z->since < (int)ZV_GAP) z->since++;
     if (z->phase == ZV_ENCODE) {
         /* Streaming Zoom RLE, byte-identical to build/screen_image.encode_zoom_rle. */
         unsigned char *out = z->buf[z->back];
@@ -266,14 +274,18 @@ static inline int zv_service(ZvState *z, unsigned *info, int visible)
         }
         return 0;
     }
-    if (z->phase == ZV_SHOW && z->since >= ZV_GAP) {
+    if (z->phase == ZV_SHOW && (int)z->since >= (int)ZV_GAP) {
         if (!visible) { z->phase = ZV_IDLE; return 0; }     /* screen changed: drop it */
         if (info[3] == 128u && info[4] == 64u) {
             info[5] = (unsigned)(uintptr_t)z->buf[z->back];
             z->back ^= 1u;
             unsigned ev = z->ok ? zv_event(&z->fw) : 0u;
             if (ev) ((zv_post_fn)z->fw.sig[0][0])((void *)ev, ZV_REDRAW);
+#ifdef ZV_HOST
             z->since = 0;
+#else                                           /* MIDISTOMP running (its block's magic, high half): wait longer */
+            z->since = (ZV_U32(ZV_MST_BLOCK) >> 16) == (ZV_MST_MAGIC >> 16) ? (unsigned)((int)ZV_GAP - ZV_GAP_MST) : 0u;
+#endif
         }
         z->phase = ZV_IDLE;
         return 1;

@@ -27,9 +27,7 @@ The waves are set to about the same loudness.
 
 ## With LFO and ADSR
 
-Osc's knobs are built to be [LFO](../lfo/) and ADSR targets. The LFO released
-now (0.01) can't move them yet; the next LFO and the new ADSR effect can. Once
-they are out:
+Osc's knobs are [LFO](../lfo/) and [ADSR](../adsr/) targets:
 
 - **Random notes:** LFO with Shape Rand on Note. Note is read in whole
   semitones, so the LFO plays notes, not slides (add Glide for slides). Depth

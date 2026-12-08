@@ -6,7 +6,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_.",
   "fxid": 422,
   "fxid_comment": "0x01A6. In this project's reserved 403-499 Delay block, after Carillon 421. Was 492 until version 0.03: Matujuice's Washout has Delay 492, so 492 is retired. Free in every collection in repeat98's FXID registry and in Matujuice's pack (checked 2026-11-20).",
-  "fxid_version": "0.04",
+  "fxid_version": "0.05",
   "flags_byte": 1,
   "dsp_cost": 50.0,
   "params": [

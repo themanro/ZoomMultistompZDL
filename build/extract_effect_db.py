@@ -411,6 +411,15 @@ def main() -> None:
             if d and k < len(e["params"]):
                 e["params"][k]["disp"] = d
 
+    # Which effects the pedal's LFO may move (the editor's cable from an LFO slot only plugs into these):
+    # the same table the modulators compile in (src/custom/common/slotmod_targets.py), by effect ID.
+    sys.path.insert(0, str(ROOT / "src" / "custom" / "common"))
+    from slotmod_targets import targets as slotmod_targets
+    lfo_ids = {fxid for _, fxid, _, _, _ in slotmod_targets()}
+    for e in db["custom"]:
+        if e.get("gid") == 8 and e.get("fxid") in lfo_ids:
+            e["lfoTarget"] = True
+
     db_json = json.dumps(db, indent=1)
 
     out = ROOT / "tools" / "effects_db.json"

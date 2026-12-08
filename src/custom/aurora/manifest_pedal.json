@@ -6,7 +6,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_.",
   "fxid": 424,
   "fxid_comment": "0x01A8. Project reserved Delay block, next to Cloud (423); free in repeat98's FXID registry.",
-  "fxid_version": "0.01",
+  "fxid_version": "0.02",
   "flags_byte": 1,
   "dsp_cost": 45.0,
   "params": [

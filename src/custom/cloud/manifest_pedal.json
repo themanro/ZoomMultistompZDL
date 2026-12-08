@@ -6,7 +6,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_.",
   "fxid": 423,
   "fxid_comment": "0x01A7. Project reserved Delay block, next to Droplets (422).",
-  "fxid_version": "0.01",
+  "fxid_version": "0.02",
   "flags_byte": 1,
   "dsp_cost": 45.0,
   "params": [

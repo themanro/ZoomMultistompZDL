@@ -64,6 +64,12 @@ SELECTORS={
    'Sync':groups(['Off','4bar','2bar','1bar','1/2','1/4.','1/4','1/8.','1/4T','1/8','1/8T','1/16'],lambda r:r,11),
    'Mode':groups(['Mid','Up','Down'],lambda r:r,2),
  },
+ # ADSR (Delay 426): adsr.c reads round(norm*100).
+ 'ADSR':{
+   'Slot':groups(['Off','1','2','3','4','5','6'],lambda r:r,6),
+   'Knob':groups([str(i) for i in range(1,10)],lambda r:r,8),
+   'Dir':groups(['Up','Down'],lambda r:r,1),
+ },
  # Osc (Delay 427): osc.c reads round(norm*100).
  'Osc':{
    'Note':groups(['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],lambda r:r,11),

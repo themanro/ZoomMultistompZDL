@@ -1204,6 +1204,53 @@
       g.textAlign = "left";
     },
 
+    // ADSR: the envelope it puts on the target knob, scrolling, about two
+    // seconds across. The editor can't hear the pedal, so a note is picked
+    // every 1.4 s and rings for 0.9 s; Attack, Decay, Sustain and Release
+    // shape it as the pedal does (same times), Depth how far, Dir up or down
+    // from the knob's position (dashed). A tick marks each pick.
+    modenv(g, q, v, t, C, dt) {
+      const s = v.s, T = tones(C), N = 160, SPAN = 2.2;
+      const slot = q.raw(/^slot$/i, 0), knob = q.raw(/^knob$/i, 0) + 1, dir = q.raw(/^dir$/i, 0);
+      const depth = q(/^depth$/i, 0.6), sus = q(/^sustain$/i, 0.5);
+      const A = 0.0005 * Math.pow(4000, q.raw(/^attack$/i, 10) / 100), D = 0.005 * Math.pow(800, q.raw(/^decay$/i, 40) / 100);
+      const Rl = 0.005 * Math.pow(1600, q.raw(/^release$/i, 40) / 100);
+      if (!s.h) { s.h = new Float32Array(N); s.m = new Uint8Array(N); s.e = 0; s.st = 0; s.tn = 0; s.acc = 0; s.next = 0.3; }
+      if (v.live && dt > 0) {                          // the simulated playing, in small steps
+        let left = dt;
+        while (left > 0) {
+          const h = Math.min(left, 0.004); left -= h; s.tn += h;
+          if (s.tn >= s.next) { s.st = 1; s.next = s.tn + 1.4; s.ring = s.tn + 0.9; s.pick = 1; }
+          if (s.st === 1) { s.e += h / A; if (s.e >= 1) { s.e = 1; s.st = 2; } }
+          else if (s.st === 2) { s.e = sus + (s.e - sus) * Math.exp(-h / D); if (s.tn > s.ring) s.st = 3; }
+          else if (s.st === 3) { s.e *= Math.exp(-h / Rl); if (s.e < 0.0005) { s.e = 0; s.st = 0; } }
+          s.acc += h;
+          if (s.acc >= SPAN / N) { s.acc -= SPAN / N; s.h.copyWithin(0, 1); s.m.copyWithin(0, 1); s.h[N - 1] = s.e; s.m[N - 1] = s.pick || 0; s.pick = 0; }
+        }
+      }
+      const base = dir ? 0.88 : 0.12, val = e => clamp(base + (dir ? -1 : 1) * depth * e);
+      const Y0 = 112, YH = 84, yOf = u => Y0 - u * YH, X0 = 8, X1 = LW - 14, on = slot > 0, dx = (X1 - X0) / (N - 1);
+      g.strokeStyle = css(lerp3(T.bg, T.fg, 0.35)); g.lineWidth = 1; g.setLineDash([3, 4]);
+      g.beginPath(); g.moveTo(X0, yOf(base)); g.lineTo(X1, yOf(base)); g.stroke(); g.setLineDash([]);
+      const pts = []; for (let i = 0; i < N; i++) pts.push([X0 + i * dx, yOf(val(s.h[i]))]);
+      const trace = (w, a, c) => { g.lineWidth = w; g.strokeStyle = `rgba(${c.join(",")},${a})`; g.beginPath();
+        pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+      g.lineJoin = "round";
+      trace(5, on ? 0.18 : 0.08, T.hi);
+      trace(1.6, on ? 1 : 0.45, on ? T.hi : T.fg);
+      g.fillStyle = css(lerp3(T.bg, T.hi, 0.6));
+      for (let i = 0; i < N; i++) if (s.m[i]) g.fillRect(X0 + i * dx - 1, 20, 2, 5);   // the picks
+      const [hx, hy] = pts[N - 1];
+      g.fillStyle = css(on ? T.hi : T.fg); g.beginPath(); g.arc(hx, hy, 3.2, 0, TAU); g.fill();
+      const ms = x => x < 1 ? Math.round(x * 1000) + "ms" : x.toFixed(1) + "s";
+      g.fillStyle = css(lerp3(T.bg, T.hi, 0.85)); g.font = "bold 9px ui-monospace, monospace";
+      g.textAlign = "left"; g.fillText(on ? `SLOT ${slot} · KNOB ${knob}` : "SLOT OFF", 6, 12);
+      g.textAlign = "right"; g.fillText(["", "ATK", "DEC", "REL"][s.st] || "", LW - 6, 12);
+      g.font = "8px ui-monospace, monospace"; g.fillStyle = css(lerp3(T.bg, T.fg, 0.6));
+      g.fillText(`A ${ms(A)}  D ${ms(D)}  S ${Math.round(sus * 100)}  R ${ms(Rl)}`, LW - 6, LH - 6);
+      g.textAlign = "left";
+    },
+
     // Aurora: the reverb's frequency bands as curtains of light hanging from
     // a wavy edge that drifts (as on the pedal), low notes on the left. A note
     // lights its harmonics; the light dies away as Decay says (Tone lets the
@@ -2894,7 +2941,7 @@
     Droplets: ["grains"], Chopdly: ["chopdly"], Loop: ["loop"], Scrub: ["scrub"], Stasis: ["stasis"],
     GridDly: ["griddly"], Mangle: ["mangle"], Spiral: ["spiral"], Hydra: ["hydra"],
     Spool: ["spool"], Ring: ["ring"], DubSiren: ["dubsiren"], Gyre: ["gyre"],
-    Rooms: ["rooms"], Horizon: ["horizon"], HorizonL: ["horizon"], Cloud: ["cloud"], Aurora: ["aurora"], LFO: ["modlfo"], Osc: ["osc"], Galactic: ["galaxy"], Breather: ["breather"],
+    Rooms: ["rooms"], Horizon: ["horizon"], HorizonL: ["horizon"], Cloud: ["cloud"], Aurora: ["aurora"], LFO: ["modlfo"], ADSR: ["modenv"], Osc: ["osc"], Galactic: ["galaxy"], Breather: ["breather"],
     Flower: ["flower"], Taffy: ["taffy"], GenLoss: ["genloss"], Scope: ["scope"], Sweep: ["sweep"],
     Arrakis: ["arrakis"], DualShft: ["dualshft"], Microlm: ["microlm"], Choral: ["choral"],
     EuGate: ["eugate"], Dissolve: ["dissolve"], Shatter: ["shatter"], "S.GN_L": ["sgnl"],

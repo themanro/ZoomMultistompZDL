@@ -6,7 +6,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_, like the rest of this project's effects.",
   "fxid": 425,
   "fxid_comment": "0x01A9. Project reserved Delay block, next to Aurora (424); free.",
-  "fxid_version": "0.01",
+  "fxid_version": "0.02",
   "flags_byte": 1,
   "dsp_cost": 6.0,
   "params": [

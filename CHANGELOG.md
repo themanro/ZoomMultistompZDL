@@ -12,10 +12,26 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   tone plus the guitar; Gate: the tone follows your playing; Ring: guitar
   times tone; Solo: the tone alone), Tone (a low-pass filter), Fine, Glide and
   Sub (a square an octave down). Works on any MS-70CDR firmware. The
-  editor's picture shows the wave through the filter. Its knobs are built for
-  LFO and ADSR to move (LFO on Note plays random notes in semitones, ADSR on
-  Level makes a synth voice), but the LFO released now (0.01) can't move them:
-  that comes with the next LFO and the new ADSR. Not yet tried on the pedal.
+  editor's picture shows the wave through the filter. Its knobs are LFO and
+  ADSR targets from LFO 0.02 and ADSR 0.01: LFO on Note plays random notes in
+  semitones, ADSR on Level makes a synth voice. Not yet tried on the pedal.
+- **ADSR** (new, Delay 426, version 0.01): an envelope that each picked note
+  starts, moving one knob of another of this project's effects, with no editor
+  connected. Slot, Knob, Depth, Attack, Decay, Sustain, Release, Sens and Dir
+  (up or down from the knob's position). It moves the knob as LFO does, with the
+  same checks. Its screen shows the movement, the stage and a tick at each pick;
+  in the editor, its cable works as LFO's and its picture plays a simulated
+  note. Tried on the pedal. LFO 0.02 can move ADSR's knobs too.
+- **Live screens on MIDISTOMP:** on an MS-70CDR running MIDISTOMP 2.0.4, an
+  animated screen at ~30 frames a second starved the pedal's buttons while it
+  was up: moving onto Horizon's block, the picture kept moving but left and
+  right did nothing. With MIDISTOMP running, the screens now show about 5
+  frames a second, the rate that tested fine with LFO; on stock firmware they
+  are unchanged. Rebuilt, with new versions: Aurora 0.02, Carillon 0.06,
+  Chimera 0.04, Chopdly 1.05, Cloud 0.02, Deform 0.05, Droplets 0.05, Horizon
+  0.04, HorizonL 0.03, LFO 0.02, Loop 0.06, Ring 0.04, Scope 0.05, Skull 0.07,
+  Spectrum 0.04. Same sound (emulator output identical to the previous builds).
+  Not yet tried on the pedal except through LFO's tests.
 - **LFO** (Delay 425): moves one knob of another of this project's effects,
   with no editor or computer connected. Slot and Knob pick it; Depth, Rate,
   Shape (sine, triangle, saws, square, random, drift), Sync (4 bars to a 16th
@@ -47,6 +63,16 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   amp's CAB knob (SVT, the guitar amps), so any cab but the first made the
   editor call the slot "unknown effect". It now ignores knobs it has no range
   for.
+- **A cable from the pedal's LFO:** a slot running LFO has an output jack on
+  its Slot knob. Drag it onto a knob's jack and that LFO's Slot and Knob are
+  set to it; the cable is drawn from those two knobs, so turning them moves it.
+  Pull it out of the knob to move it, or drop it on nothing to set Slot to Off.
+  It only plugs into effects the LFO can move (the effects list now marks them,
+  from the same table LFO is built with); the LFO itself runs on the pedal.
+  The editor's own Modulation block is now titled "Modulation (editor only)"
+  and points to LFO and ADSR for modulation that runs on the pedal by itself.
+- **Update all:** when more than one effect on the pedal has a newer build,
+  one button updates them one after another, each read back to check.
 - Reading a file from the pedal (effect scan, install, backup) no longer stops at
   the first block that fails its checksum: the file is read again, up to three
   times. The message after three failures says to close other apps using the

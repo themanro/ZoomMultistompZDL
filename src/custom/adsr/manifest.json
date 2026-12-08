@@ -1,0 +1,23 @@
+{
+  "effect_name": "ADSR",
+  "comment": "ADSR (9-knob): an envelope, started by each note you pick, that moves one knob of one of this project's effects in another slot, with no editor connected. Audio passes through untouched. The same slot access and checks as LFO (src/custom/lfo): slot blocks at 0x11F03000 + 212 x slot, the OS slot record's effect ID at 0xC009BF58 + 44 x slot (+4) and the effect's tag, before every write. MS-70CDR 2.10 and MIDISTOMP only.",
+  "audio_func_name": "Fx_DLY_ADSR",
+  "gid": 8,
+  "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_, like the rest of this project's effects.",
+  "fxid": 426,
+  "fxid_comment": "0x01AA. Project reserved Delay block, next to LFO (425); free.",
+  "fxid_version": "0.01",
+  "flags_byte": 1,
+  "dsp_cost": 6.0,
+  "params": [
+    {"name": "Slot", "max": 6, "default": 0, "comment": "params[5]. Off, or the slot (1-6) whose knob it moves."},
+    {"name": "Knob", "max": 8, "default": 0, "comment": "params[6]. Which of that effect's knobs: 1-9."},
+    {"name": "Depth", "max": 100, "default": 60, "comment": "params[7]. How far the envelope's peak moves the knob: 100 = the knob's whole range."},
+    {"name": "Attack", "max": 100, "default": 10, "comment": "params[8]. Rise to the peak: 0.5 ms .. 2 s."},
+    {"name": "Decay", "max": 100, "default": 40, "comment": "params[9]. Fall from the peak to Sustain: 5 ms .. 4 s."},
+    {"name": "Sustain", "max": 100, "default": 50, "comment": "params[10]. The level held while the note rings."},
+    {"name": "Release", "max": 100, "default": 40, "comment": "params[11]. Fall to 0 once the note has faded: 5 ms .. 8 s."},
+    {"name": "Sens", "max": 100, "default": 50, "comment": "params[12]. How soft a note starts it: 0 only hard picking (-10 dB), 100 the softest (-60 dB)."},
+    {"name": "Dir", "max": 1, "default": 0, "comment": "params[13]. Up: the knob rises from where it is. Down: it falls."}
+  ]
+}

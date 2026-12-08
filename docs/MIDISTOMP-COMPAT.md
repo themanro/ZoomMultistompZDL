@@ -9,7 +9,17 @@ running MIDISTOMP.**
 
 ## Live screens
 
-Expected to work unchanged.
+They work, but slower. On an MS-70CDR running MIDISTOMP 2.0.4 (2026-12-02), an
+animated screen at the usual ~30 frames a second (one per 184 callbacks) kept
+animating, but the pedal stopped reading its buttons while that screen was up
+(Horizon; LFO). At one frame per 1100 callbacks (~5 a second) it responds
+(LFO, built in test steps). So `zvis.h` now checks MIDISTOMP's transport block
+magic each time it shows a frame and, if it is there, waits 1100 callbacks
+before the next (`ZV_GAP_MST`). On stock firmware nothing changes. Rebuilt with
+it: Aurora, Carillon, Chimera, Chopdly, Cloud, Deform, Droplets, Horizon,
+HorizonL, LFO, Loop, Ring, Scope, Skull, Spectrum.
+
+The rest of this section is the static review done before that test:
 
 - **The firmware check passes.** `zvis.h` checks ten code words of the 2.10 OS before it
   reads or calls anything (Event_post's prologue and three other sites). None of

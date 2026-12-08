@@ -1,6 +1,15 @@
 {
  "effects": [
   {
+   "file": "ADSR.ZDL",
+   "name": "ADSR",
+   "gid": 8,
+   "fxid": 426,
+   "version": "0.01",
+   "bytes": 28350,
+   "sha256": "1fd02734ace0f3b1ac2f544d1c8134d8b3ed6762fecaad79c5f64a22ad08706f"
+  },
+  {
    "file": "Arrakis.ZDL",
    "name": "Arrakis",
    "gid": 8,
@@ -14,9 +23,9 @@
    "name": "Aurora",
    "gid": 8,
    "fxid": 424,
-   "version": "0.01",
+   "version": "0.02",
    "bytes": 29430,
-   "sha256": "0fbd9d332023d1f1f6d87d6c3621e253a53ef5c9fea678957beb8545709bd524"
+   "sha256": "ec6816435162c24a3b90e1276c0d71dd069d0db3650b3d5b77f3795fafd5e25f"
   },
   {
    "file": "Breather.ZDL",
@@ -32,27 +41,27 @@
    "name": "Carillon",
    "gid": 8,
    "fxid": 421,
-   "version": "0.05",
-   "bytes": 25846,
-   "sha256": "07e7aabca98a37a776b941899c2938fd14ca9ba8071f17bf8f35e4dac8b57e80"
+   "version": "0.06",
+   "bytes": 25366,
+   "sha256": "5943acc2756ab0c7df29faf6551903563d023a336d0e461d4a7796d2b5e4374a"
   },
   {
    "file": "Chimera.ZDL",
    "name": "Chimera",
    "gid": 8,
    "fxid": 418,
-   "version": "0.03",
+   "version": "0.04",
    "bytes": 27538,
-   "sha256": "d854178759e1ce6996f00a7e4d8f23791d1ea3d4deb3729249aef561e49e359e"
+   "sha256": "b75820ddd3966c4e32eba830de31aa9846b70bac4c6ce54208179ee6055160c0"
   },
   {
    "file": "Chopdly.ZDL",
    "name": "Chopdly",
    "gid": 8,
    "fxid": 947,
-   "version": "1.04",
-   "bytes": 32090,
-   "sha256": "777af19567b91cdcf785cbcfe0320e1ace0a334b7c98c6bd8f5037aa4e29b038"
+   "version": "1.05",
+   "bytes": 32122,
+   "sha256": "d46a43ce9b177cf8fd0619bb63c7328c4b1ac997778ee06a6d7e0f234e656262"
   },
   {
    "file": "Choral.ZDL",
@@ -68,9 +77,9 @@
    "name": "Cloud",
    "gid": 8,
    "fxid": 423,
-   "version": "0.01",
-   "bytes": 21558,
-   "sha256": "cece59315769adb88a5cf90ca1367c7aaf4bd5b0019d35b94a75301a5ae82a1e"
+   "version": "0.02",
+   "bytes": 21494,
+   "sha256": "6c527f8af34e97982aa79023b81350541523b3c729899bac9c19049e2ac940e7"
   },
   {
    "file": "Corrupt.ZDL",
@@ -86,9 +95,9 @@
    "name": "Deform",
    "gid": 8,
    "fxid": 417,
-   "version": "0.04",
+   "version": "0.05",
    "bytes": 22294,
-   "sha256": "ea4ed998d3910c272788eb14d2af75127fc7c8bf9bc54e207cf320a1d0a2030b"
+   "sha256": "0bf342b8a5311d5f231f5471ecd3e289ee34533f9d2cc7453bb648ab66bb3c26"
   },
   {
    "file": "DirtBox.ZDL",
@@ -113,9 +122,9 @@
    "name": "Droplets",
    "gid": 8,
    "fxid": 422,
-   "version": "0.04",
+   "version": "0.05",
    "bytes": 25962,
-   "sha256": "29f0944a6aa2c26f21c30384ad1e1df0fa92c84c734cd00f1cb3ab8828f8c669"
+   "sha256": "ac78d6ade8ce98947d49d638607b4bae93e34e8ad7c400540d6b0232f9b0534b"
   },
   {
    "file": "DualShft.ZDL",
@@ -203,18 +212,18 @@
    "name": "Horizon",
    "gid": 8,
    "fxid": 419,
-   "version": "0.03",
-   "bytes": 24398,
-   "sha256": "ae1299d2abec5ff68bc3ff4eff958bc3f02c6d4a667cddb2a357903ac5cdb330"
+   "version": "0.04",
+   "bytes": 24462,
+   "sha256": "7708ce053b28fd02206c7ec8342b10dc90368bf3b660a3bed0877fa391cf7287"
   },
   {
    "file": "HorizonL.ZDL",
    "name": "HorizonL",
    "gid": 8,
    "fxid": 420,
-   "version": "0.02",
-   "bytes": 24966,
-   "sha256": "075dd434dff08fb075b68cbb5ba86eef33b7aa0c6cd2d93c6d48845a792d691c"
+   "version": "0.03",
+   "bytes": 25030,
+   "sha256": "f3184f403c311738afaa5715767059ce313d09c6f1ad66a37d1f6a471b8e1490"
   },
   {
    "file": "Howl.ZDL",
@@ -248,18 +257,18 @@
    "name": "LFO",
    "gid": 8,
    "fxid": 425,
-   "version": "0.01",
-   "bytes": 27714,
-   "sha256": "b9be57e1ffa9d3acb82dbbf04154a04e6030268e3f5d818af75491232df4f6a1"
+   "version": "0.02",
+   "bytes": 28646,
+   "sha256": "871286ab7698964a30fa6e29cfbbc9745eb29b5faf1ef90a1592763e67746f12"
   },
   {
    "file": "Loop.ZDL",
    "name": "Loop",
    "gid": 8,
    "fxid": 467,
-   "version": "0.05",
-   "bytes": 31138,
-   "sha256": "6a45324b86c156056a4468642ce71858fbaba13ee409a6bef7c849e7a3b4c581"
+   "version": "0.06",
+   "bytes": 31170,
+   "sha256": "d3b85f3985e8b1c0bdf85394383efef24ee3940741169316f2e101963575d653"
   },
   {
    "file": "Mangle.ZDL",
@@ -311,9 +320,9 @@
    "name": "Ring",
    "gid": 8,
    "fxid": 415,
-   "version": "0.03",
-   "bytes": 12754,
-   "sha256": "9af7e6b202497a0af38f565f0bc99a8fe07f998449f6d95427d8cda7c0de0616"
+   "version": "0.04",
+   "bytes": 12766,
+   "sha256": "ef9cab3f90ee8ce1c02578ed4091ca9a8cee02d5900f13e1e5794f1ee592647b"
   },
   {
    "file": "Rooms.ZDL",
@@ -329,9 +338,9 @@
    "name": "Scope",
    "gid": 8,
    "fxid": 414,
-   "version": "0.04",
-   "bytes": 11834,
-   "sha256": "2cd60bfc57d71b39524f9f30788a0d43f69570ea2421ef787b0f5329eeeed499"
+   "version": "0.05",
+   "bytes": 11878,
+   "sha256": "9771383d438fc1d68b2a9275cff4422ee1025075f598fcd5bae44802b00bcf7d"
   },
   {
    "file": "Scorch.ZDL",
@@ -374,18 +383,18 @@
    "name": "Skull",
    "gid": 8,
    "fxid": 416,
-   "version": "0.06",
+   "version": "0.07",
    "bytes": 32086,
-   "sha256": "89c85cd216a44369d218549c693d77702ba4ebd30e916e967f6a67d25d12b0f6"
+   "sha256": "a7afb1a88cf9720c1189ccfaba3b35094bb2494c52f3798b83ae55088447e452"
   },
   {
    "file": "Spectrum.ZDL",
    "name": "Spectrum",
    "gid": 8,
    "fxid": 468,
-   "version": "0.03",
+   "version": "0.04",
    "bytes": 18678,
-   "sha256": "8cfd84f5f2900595095e5d7a618ebf66a34e16ebce695100b94cadda1ef4087c"
+   "sha256": "28cdbbcf879dcfd52eedd4273b1b35a8b5c6b90aa2fb3244db44a1e7fe2c9580"
   },
   {
    "file": "Spiral.ZDL",

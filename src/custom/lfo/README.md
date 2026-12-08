@@ -29,13 +29,20 @@ With Sync on a MIDISTOMP pedal, LFO follows the tempo (tap, the patch's TEMPO
 or MIDI clock). While MIDI clock runs it locks to the bar: a 1-bar cycle starts
 on every downbeat. Without MIDISTOMP, Sync shows NO TEMPO and Rate is used.
 
+## In the MultiStomp Editor
+
+A slot running LFO has an output jack on its Slot knob. Drag the cable onto
+another slot's knob jack and the editor sets LFO's Slot and Knob to it. The
+cable follows those two knobs. Pull it out to move it; drop it on nothing and
+Slot goes to Off. It only plugs into the effects listed below.
+
 ## Screen
 
 The header shows the slot and effect it moves, the knob, the shape, and the rate
 or the sync and tempo. Below it, the knob's movement scrolls by, two cycles
-across the screen at any rate. The screen updates about 5 times a second: at
-the 30 a second of the other live screens, a pedal running MIDISTOMP 2.0.4
-stopped responding to its buttons while LFO's screen was up. What the header says when it can't move a knob:
+across the screen at any rate. Like the other live screens it updates about
+30 times a second, or about 5 on MIDISTOMP: at 30, a pedal running MIDISTOMP
+2.0.4 stopped responding to its buttons while LFO's screen was up. What the header says when it can't move a knob:
 
 | Header | Means |
 | --- | --- |
