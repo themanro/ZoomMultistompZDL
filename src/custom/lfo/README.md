@@ -19,11 +19,19 @@ Needs firmware 2.10 or MIDISTOMP. On other firmware it does nothing.
 | Shape | Sine, Tri, SawUp, SawDn, Sqr, Rand (a new value each cycle), Drift (glides to a new value each cycle) |
 | Sync | Off, or one cycle per 4 bars, 2 bars, 1 bar, 1/2, 1/4., 1/4, 1/8., 1/4T, 1/8, 1/8T, 1/16 at MIDISTOMP's tempo |
 | Mode | Mid: around the knob's position. Up: from it upward. Down: from it downward |
+| Quant | Off, or a scale the movement snaps to: Chrom (every step), Major, Minor, Dor, Phryg, Lyd, Mixo, HMin (harmonic minor), PMaj and PMin (pentatonic), Blues, Whole (whole tone), 5th (root and fifth), Oct (root only) |
 
 The target knob's own position is the centre (Mid) or the starting point (Up,
 Down). Turn it while LFO runs and the movement follows. Switch LFO off, set
 Slot to Off, or pick another Slot or Knob, and the knob goes back where you
 left it.
+
+Quant counts in the target knob's own steps, from its position as the root.
+On [Osc](../osc/)'s Note a step is a semitone, so the note you set is the key:
+Shape Rand with Quant Minor plays random notes of that minor scale. If a note
+would land past the knob's range, it takes the nearest note of the scale inside
+it. On other knobs the steps are the knob's own numbers, so a scale gives an
+uneven staircase.
 
 With Sync on a MIDISTOMP pedal, LFO follows the tempo (tap, the patch's TEMPO
 or MIDI clock). While MIDI clock runs it locks to the bar: a 1-bar cycle starts
@@ -38,7 +46,7 @@ Slot goes to Off. It only plugs into the effects listed below.
 
 ## Screen
 
-The header shows the slot and effect it moves, the knob, the shape, and the rate
+The header shows the slot and effect it moves, the knob, the scale if Quant is on, the shape, and the rate
 or the sync and tempo. Below it, the knob's movement scrolls by, two cycles
 across the screen at any rate. Like the other live screens it updates about
 30 times a second, or about 5 on MIDISTOMP: at 30, a pedal running MIDISTOMP

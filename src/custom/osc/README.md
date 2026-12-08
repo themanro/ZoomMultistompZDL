@@ -31,7 +31,8 @@ Osc's knobs are [LFO](../lfo/) and [ADSR](../adsr/) targets:
 
 - **Random notes:** LFO with Shape Rand on Note. Note is read in whole
   semitones, so the LFO plays notes, not slides (add Glide for slides). Depth
-  sets the range: 100 covers the octave.
+  sets the range: 100 covers the octave. LFO's Quant keeps them to a scale,
+  with the Note you set as its key.
 - **Vibrato:** LFO with Shape Sine on Fine, at a low Depth.
 - **A synth voice:** Mode Solo or Add, ADSR on Level. Each pick plays the tone
   with the ADSR's shape.

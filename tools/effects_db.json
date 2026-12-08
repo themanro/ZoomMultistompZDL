@@ -2516,6 +2516,103 @@
        "value": 2
       }
      ]
+    },
+    {
+     "name": "Quant",
+     "max": 14,
+     "default": 0,
+     "choices": [
+      {
+       "label": "Off",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "Chrom",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "Major",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "Minor",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      },
+      {
+       "label": "Dor",
+       "from": 4,
+       "to": 4,
+       "value": 4
+      },
+      {
+       "label": "Phryg",
+       "from": 5,
+       "to": 5,
+       "value": 5
+      },
+      {
+       "label": "Lyd",
+       "from": 6,
+       "to": 6,
+       "value": 6
+      },
+      {
+       "label": "Mixo",
+       "from": 7,
+       "to": 7,
+       "value": 7
+      },
+      {
+       "label": "HMin",
+       "from": 8,
+       "to": 8,
+       "value": 8
+      },
+      {
+       "label": "PMaj",
+       "from": 9,
+       "to": 9,
+       "value": 9
+      },
+      {
+       "label": "PMin",
+       "from": 10,
+       "to": 10,
+       "value": 10
+      },
+      {
+       "label": "Blues",
+       "from": 11,
+       "to": 11,
+       "value": 11
+      },
+      {
+       "label": "Whole",
+       "from": 12,
+       "to": 12,
+       "value": 12
+      },
+      {
+       "label": "5th",
+       "from": 13,
+       "to": 13,
+       "value": 13
+      },
+      {
+       "label": "Oct",
+       "from": 14,
+       "to": 14,
+       "value": 14
+      }
+     ]
     }
    ],
    "cost": 6.0,

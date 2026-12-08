@@ -19,6 +19,10 @@
  *     loaded a patch: it becomes the new position. Slot Off, another Slot or
  *     Knob, or the LFO switched off puts the knob back where it was.
  *   - Values stay between 0 and the knob's maximum (LFO_TG_MAX x 0.01).
+ *   - Quant snaps the movement to a scale, counted in the knob's own steps from
+ *     its position (the root): on Osc's Note a step is a semitone, so the note
+ *     you set is the key. A note past the knob's range takes the nearest one of
+ *     the scale inside it.
  *
  * Sync reads MIDISTOMP's transport block (docs/MIDISTOMP-TRANSPORT.md): locked
  * to the clock count while MIDI clock runs, at the tempo word otherwise, and
@@ -130,6 +134,27 @@ static inline float lfo_rand(LfoState *st)
     return (float)(int)(r >> 9) * (2.0f / 8388608.0f) - 1.0f;   /* -1 .. 1 */
 }
 
+/* The knob's new value with Quant on: base (the knob's position, the root) plus the offset d x r (r: the
+ * knob's maximum, in storage units of a step x 0.01), moved to the nearest note of the scale `mask` (bit n:
+ * n semitones above the root; bit 0 always set) inside 0 .. r, counted in steps. A tie goes down. The root
+ * itself is inside, and a scale has a root every 12 steps, so the nearest note is at most 11 steps away. */
+ZV_INLINE(lfo_quant)
+static inline float lfo_quant(float base, float d, float r, uint32_t mask)
+{
+    float of = d * r * 100.0f;
+    int b = (int)(base * 100.0f + 0.5f), lo = -b, hi = (int)(r * 100.0f + 0.5f) - b;
+    int t = (int)(of + (of < 0.0f ? -0.5f : 0.5f)), j, x, m;
+    if (t > hi) t = hi;
+    if (t < lo) t = lo;
+    for (j = 0; j < 12; ++j) {
+        x = t - j;                                     /* below first, so a tie goes down */
+        if (x >= lo) { m = x + 120; m -= 12 * (int)((float)m * 0.083333336f + 1e-4f); if ((mask >> m) & 1u) break; }
+        x = t + j;
+        if (x <= hi) { m = x + 120; m -= 12 * (int)((float)m * 0.083333336f + 1e-4f); if ((mask >> m) & 1u) break; }
+    }
+    return base + (float)x * 0.01f;
+}
+
 /* The wave, -1 .. 1. */
 ZV_INLINE(lfo_wave)
 static inline float lfo_wave(const LfoState *st, uint32_t shape)
@@ -226,7 +251,7 @@ static inline void lfo_hex(unsigned char *ln, uint32_t cell, uint32_t v)
 }
 
 ZV_INLINE(lfo_header)
-static inline void lfo_header(LfoState *st, uint32_t shape, uint32_t sync, uint32_t rate)
+static inline void lfo_header(LfoState *st, uint32_t shape, uint32_t sync, uint32_t rate, uint32_t quant)
 {
     unsigned char *ln = st->ln;
     uint32_t i, c;
@@ -252,7 +277,10 @@ static inline void lfo_header(LfoState *st, uint32_t shape, uint32_t sync, uint3
             ln[33] = (unsigned char)(1u + st->tknob);
             if (st->status == ST_NOKNOB) lfo_put(ln, 35, LFO_T_NOKNOB, sizeof LFO_T_NOKNOB);
             else if (st->status == ST_RANGE) lfo_put(ln, 35, LFO_T_RANGE, sizeof LFO_T_RANGE);
-            else lfo_put(ln, 35, &LFO_TG_KNOB[5u * (9u * st->tidx + st->tknob - 1u)], 5u);
+            else {
+                lfo_put(ln, 35, &LFO_TG_KNOB[5u * (9u * st->tidx + st->tknob - 1u)], 5u);
+                if (quant) lfo_put(ln, 41, &LFO_QUANT_TXT[5u * quant], 5u);   /* the scale */
+            }
         }
     }
     /* line 2, right: the rate, or the sync and its BPM */
@@ -321,6 +349,7 @@ void Fx_DLY_LFO(uintptr_t *ctx)
         uint32_t shape = lfo_knob(params[LFO_SHAPE_SLOT], 6u);
         uint32_t sync = lfo_knob(params[LFO_SYNC_SLOT], 11u);
         uint32_t mode = lfo_knob(params[LFO_MODE_SLOT], 2u);
+        uint32_t quant = lfo_knob(params[LFO_QUANT_SLOT], LFO_NQ - 1u);
         float ph = st->ph, w, d;
         int wrapped = 0;
         if (!modtick) { if (!on) { st->step = 0; return; } goto screen; }   /* mid-drawing: only the screen */
@@ -372,7 +401,7 @@ void Fx_DLY_LFO(uintptr_t *ctx)
                 else {
                     float cur = *v, out, r = st->range;
                     if (!st->writing || cur != st->wrote) { st->base = cur; st->writing = 1u; }  /* the knob, a patch load, or a start */
-                    out = st->base + d * r;
+                    out = quant ? lfo_quant(st->base, d, r, LFO_Q_MASK[quant]) : st->base + d * r;
                     if (out < 0.0f) out = 0.0f;
                     if (out > r) out = r;
                     *v = out; st->wrote = out;
@@ -414,7 +443,7 @@ screen:;
             }
             if (st->step == 1u) {
                 uint32_t c;
-                lfo_header(st, shape, sync, rate);
+                lfo_header(st, shape, sync, rate, quant);
                 for (i = 0; i < 64u; ++i) {
                     uint32_t gl = st->ln[i], x = 1u + 4u * (i & 31u), sh = (i >> 5) * 6u;
                     if (!gl) continue;

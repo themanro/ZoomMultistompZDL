@@ -63,6 +63,8 @@ SELECTORS={
    'Shape':groups(['Sine','Tri','SawUp','SawDn','Sqr','Rand','Drift'],lambda r:r,6),
    'Sync':groups(['Off','4bar','2bar','1bar','1/2','1/4.','1/4','1/8.','1/4T','1/8','1/8T','1/16'],lambda r:r,11),
    'Mode':groups(['Mid','Up','Down'],lambda r:r,2),
+   # Order as QUANT in src/custom/lfo/build.py.
+   'Quant':groups(['Off','Chrom','Major','Minor','Dor','Phryg','Lyd','Mixo','HMin','PMaj','PMin','Blues','Whole','5th','Oct'],lambda r:r,14),
  },
  # ADSR (Delay 426): adsr.c reads round(norm*100).
  'ADSR':{

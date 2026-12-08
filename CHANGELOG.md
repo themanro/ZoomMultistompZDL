@@ -7,6 +7,13 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **LFO 0.03: Quant.** A new 8th knob snaps the movement to a scale: Chrom,
+  Major, Minor, Dorian, Phrygian, Lydian, Mixolydian, harmonic minor, major
+  and minor pentatonic, Blues, whole tone, fifths or octaves. It counts in the
+  target knob's steps from its position as the root, so on Osc's Note the note
+  you set is the key, and Shape Rand plays random notes of the scale. The
+  pedal's screen and the editor's picture show the scale. ADSR rebuilt (its
+  table of knobs it may move now has LFO's 8th). Not yet tried on the pedal.
 - **Osc** (new, Delay 427, version 0.01): a tone generator in the chain. Note,
   Octave, Wave (sine, triangle, saw, square, pulse), Level, Mode (Add: the
   tone plus the guitar; Gate: the tone follows your playing; Ring: guitar

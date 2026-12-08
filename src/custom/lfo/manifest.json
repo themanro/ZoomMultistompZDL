@@ -1,12 +1,12 @@
 {
   "effect_name": "LFO",
-  "comment": "LFO (7-knob): moves one knob of one of this project's effects in another slot, with no editor connected. Audio passes through untouched. MS-70CDR 2.10 and MIDISTOMP only: it finds the slots' knob storage at 0x11F03000 + 212 x slot (MIDISTOMP's reverse engineering, proven by the SlotPrb probe 2026-12-02) and writes only into a slot whose OS slot record holds one of our effect IDs and whose state carries that effect's tag. Sync follows MIDISTOMP's transport block.",
+  "comment": "LFO (8-knob): moves one knob of one of this project's effects in another slot, with no editor connected. Audio passes through untouched. MS-70CDR 2.10 and MIDISTOMP only: it finds the slots' knob storage at 0x11F03000 + 212 x slot (MIDISTOMP's reverse engineering, proven by the SlotPrb probe 2026-12-02) and writes only into a slot whose OS slot record holds one of our effect IDs and whose state carries that effect's tag. Sync follows MIDISTOMP's transport block.",
   "audio_func_name": "Fx_DLY_LFO",
   "gid": 8,
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_, like the rest of this project's effects.",
   "fxid": 425,
   "fxid_comment": "0x01A9. Project reserved Delay block, next to Aurora (424); free.",
-  "fxid_version": "0.02",
+  "fxid_version": "0.03",
   "flags_byte": 1,
   "dsp_cost": 6.0,
   "params": [
@@ -16,6 +16,7 @@
     {"name": "Rate", "max": 100, "default": 40, "comment": "params[8]. 0.05 Hz .. 20 Hz (50 = 1 Hz). Ignored while Sync follows a tempo."},
     {"name": "Shape", "max": 6, "default": 0, "comment": "params[9]. Sine, Tri, SawUp, SawDn, Sqr, Rand (a new value each cycle), Drift (glides to a new value each cycle)."},
     {"name": "Sync", "max": 11, "default": 0, "comment": "params[10]. Off, or a cycle of 4 bars .. a 16th at MIDISTOMP's tempo, locked to its MIDI clock while it runs."},
-    {"name": "Mode", "max": 2, "default": 0, "comment": "params[11]. Mid: around the knob's position. Up: from it upward. Down: from it downward."}
+    {"name": "Mode", "max": 2, "default": 0, "comment": "params[11]. Mid: around the knob's position. Up: from it upward. Down: from it downward."},
+    {"name": "Quant", "max": 14, "default": 0, "comment": "params[12]. Off, or a scale the movement snaps to, in the knob's steps from its position (on Osc's Note, semitones from the note you set): Chrom, Major, Minor, Dor, Phryg, Lyd, Mixo, HMin, PMaj, PMin, Blues, Whole, 5th, Oct."}
   ]
 }

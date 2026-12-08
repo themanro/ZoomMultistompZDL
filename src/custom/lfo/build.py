@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build LFO.ZDL from lfo.c + manifest.json (7 knobs, live screen).
+"""Build LFO.ZDL from lfo.c + manifest.json (8 knobs, live screen).
 
 Writes lfo_params.h (knob slots and the knobs' value names), lfo_art.h (the
 screen's fixed bottom half, the font, the rate and sync tables and the table of
@@ -47,6 +47,12 @@ CHARS = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ./-+"   # font index 0 = space, 1-
 CB_PER_S = 44100 / 8                                 # audio callbacks a second (8-sample blocks)
 SHAPES = ("SINE", "TRI", "SAWUP", "SAWDN", "SQR", "RAND", "DRIFT")
 # Sync: Off, then a cycle of this many beats (quarter notes).
+# Quant: the scales, as semitones above the root (the knob's position). Names as on the screen and the pedal (5 letters).
+QUANT = (("Off", ()), ("Chrom", tuple(range(12))), ("Major", (0, 2, 4, 5, 7, 9, 11)), ("Minor", (0, 2, 3, 5, 7, 8, 10)),
+         ("Dor", (0, 2, 3, 5, 7, 9, 10)), ("Phryg", (0, 1, 3, 5, 7, 8, 10)), ("Lyd", (0, 2, 4, 6, 7, 9, 11)),
+         ("Mixo", (0, 2, 4, 5, 7, 9, 10)), ("HMin", (0, 2, 3, 5, 7, 8, 11)), ("PMaj", (0, 2, 4, 7, 9)),
+         ("PMin", (0, 3, 5, 7, 10)), ("Blues", (0, 3, 5, 6, 7, 10)), ("Whole", (0, 2, 4, 6, 8, 10)),
+         ("5th", (0, 7)), ("Oct", (0,)))
 SYNC = (("OFF", 0), ("4BAR", 16), ("2BAR", 8), ("1BAR", 4), ("1/2", 2), ("1/4.", 1.5), ("1/4", 1), ("1/8.", 0.75),
         ("1/4T", 2 / 3), ("1/8", 0.5), ("1/8T", 1 / 3), ("1/16", 0.25))
 
@@ -123,6 +129,9 @@ def art() -> str:
             + c_floats("LFO_SYNC_C", [0.0] + [1 / (24 * b) for _, b in SYNC[1:]])
             + c_bytes("LFO_SYNC_TXT", b"".join(enc(t, 4) for t, _ in SYNC))
             + c_bytes("LFO_SHAPE_TXT", b"".join(enc(t, 5) for t in SHAPES))
+            + f"#define LFO_NQ {len(QUANT)}u\n"
+            + "static const uint16_t LFO_Q_MASK[LFO_NQ] = { " + ", ".join(str(sum(1 << n for n in q)) for _, q in QUANT) + " };\n"
+            + c_bytes("LFO_QUANT_TXT", b"".join(enc(t, 5) for t, _ in QUANT))
             + "".join(c_bytes("LFO_T_" + k, enc(v, len(v))) for k, v in (
                 ("LFO", "LFO"), ("OFF", "SLOT OFF"), ("SELF", "THIS LFO"), ("NOTOURS", "NOT OURS"),
                 ("NOKNOB", "NO SUCH KNOB"), ("RANGE", "OUT OF RANGE"), ("FW", "OTHER FIRMWARE"),

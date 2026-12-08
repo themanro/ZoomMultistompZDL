@@ -1113,7 +1113,9 @@
     // BPM: the editor doesn't know the pedal's tempo), shaped by Shape, as
     // tall as Depth, around the knob's position (Mid) or from it up or down
     // (Mode; the dashed line is the knob). Rand holds a value a cycle, Drift
-    // glides to the next. The header names the slot and knob it moves.
+    // glides to the next. Quant snaps it to a scale's notes, drawn as on a knob
+    // of 24 steps (the editor doesn't know the target's), the knob's position
+    // as the root. The header names the slot and knob it moves.
     modlfo(g, q, v, t, C, dt) {
       const s = v.s, T = tones(C);
       const slot = q.raw(/^slot$/i, 0), knob = q.raw(/^knob$/i, 0) + 1, shape = q.raw(/^shape$/i, 0);
@@ -1139,8 +1141,20 @@
         }
       };
       const base = mode === 1 ? 0.12 : mode === 2 ? 0.88 : 0.5;
+      // Quant: as lfo.c's QUANT (src/custom/lfo/build.py), semitones above the root.
+      const QUANT = [[], [0,1,2,3,4,5,6,7,8,9,10,11], [0,2,4,5,7,9,11], [0,2,3,5,7,8,10], [0,2,3,5,7,9,10], [0,1,3,5,7,8,10],
+        [0,2,4,6,7,9,11], [0,2,4,5,7,9,10], [0,2,3,5,7,8,11], [0,2,4,7,9], [0,3,5,7,10], [0,3,5,6,7,10], [0,2,4,6,8,10], [0,7], [0]];
+      const QNAME = ["", "CHROM", "MAJOR", "MINOR", "DORIAN", "PHRYG", "LYDIAN", "MIXO", "H MINOR", "PENT MAJ", "PENT MIN", "BLUES", "WHOLE", "5TH", "OCTAVE"];
+      const quant = Math.min(14, q.raw(/^quant$/i, 0)), STEPS = 24, root = Math.round(base * STEPS);
+      const snap = u => {                                // the nearest note of the scale inside the knob, a tie down
+        const t = Math.round(u * STEPS) - root;
+        for (let j = 0; j < 12; j++) for (const x of [t - j, t + j])
+          if (x + root >= 0 && x + root <= STEPS && QUANT[quant].includes(((x % 12) + 12) % 12)) return (root + x) / STEPS;
+        return base;
+      };
       const val = p => { const w = wave(p);
-        return clamp(base + (mode === 0 ? 0.5 * depth * w : (mode === 1 ? 1 : -1) * depth * 0.5 * (w + 1))); };
+        const u = clamp(base + (mode === 0 ? 0.5 * depth * w : (mode === 1 ? 1 : -1) * depth * 0.5 * (w + 1)));
+        return quant ? snap(u) : u; };
       const Y0 = 112, YH = 84, yOf = u => Y0 - u * YH, X0 = 8, X1 = LW - 14, on = slot > 0;
       // the knob's position, dashed
       g.strokeStyle = css(lerp3(T.bg, T.fg, 0.35)); g.lineWidth = 1; g.setLineDash([3, 4]);
@@ -1157,7 +1171,7 @@
       g.fillStyle = css(on ? T.hi : T.fg); g.beginPath(); g.arc(hx, hy, 3.2, 0, TAU); g.fill();
       // header: what it moves; the shape and the speed
       g.fillStyle = css(lerp3(T.bg, T.hi, 0.85)); g.font = "bold 9px ui-monospace, monospace";
-      g.textAlign = "left"; g.fillText(on ? `SLOT ${slot} · KNOB ${knob}` : "SLOT OFF", 6, 12);
+      g.textAlign = "left"; g.fillText((on ? `SLOT ${slot} · KNOB ${knob}` : "SLOT OFF") + (quant ? "  " + QNAME[quant] : ""), 6, 12);
       g.textAlign = "right";
       g.fillText(SHAPES[shape] + "  " + (sync ? DIV[sync] : (hz < 1 ? hz.toFixed(2) : hz < 10 ? hz.toFixed(1) : Math.round(hz)) + " Hz"), LW - 6, 12);
       g.textAlign = "left";

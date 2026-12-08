@@ -7,7 +7,7 @@
    "fxid": 426,
    "version": "0.01",
    "bytes": 28350,
-   "sha256": "1fd02734ace0f3b1ac2f544d1c8134d8b3ed6762fecaad79c5f64a22ad08706f"
+   "sha256": "228fc00831192ed5b5f58e4779b3ac262e34c1fb182764d2224985ab35336c5f"
   },
   {
    "file": "Arrakis.ZDL",
@@ -257,9 +257,9 @@
    "name": "LFO",
    "gid": 8,
    "fxid": 425,
-   "version": "0.02",
-   "bytes": 28646,
-   "sha256": "871286ab7698964a30fa6e29cfbbc9745eb29b5faf1ef90a1592763e67746f12"
+   "version": "0.03",
+   "bytes": 31558,
+   "sha256": "b9134b707e3528a30d3b55da94b2ce12025cdd0d523383a2068ed104403b2c5c"
   },
   {
    "file": "Loop.ZDL",
