@@ -2457,6 +2457,232 @@
    "cover": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH//////AAAAAAAAAAAAAABEREREQAAAAAAAAAAAAAAAIiIiIiA/////////////wCIiIiIgP////////////8B//////z5kDhD5/////5/AIiIiIiA+ZA4Q+f////9fwBEREREQPgc58yZ/////X8ARERERED4HOfMmf////t/Af/////8+Bznw5n////7fwAiIiIiIPgc58OZ//////8AIiIiIiD5nOfMmf//////ACIiIiIg+ZznzJn//////wH//////PmQOEzn//////8AERERERD5kDhM5///////ABEREREQ/////////////wAIAAiIiP////////////8B//////z///5/PnM/////AAiIiIiI///+fz5zP////wAIiIiIiP///nzJkD////8ABERERET///58yZA///5/Af/////8///+fMmQP///vwAERERERP///nzJkD///38AAiIiIiL///58yZM/////AAIiIiIi///+fMmTP///fwH//////v///gc+cz////8AAiIiIiL///4HPnM/////AAERERER/////////////wABEREREQAAAAAAAAAAAAAB//////0AIAIAIAIAIAAAAACIiIiIgCIiIiIiIiIAAAAAiIiIiIA////////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABnc1AAADObqAAAByVwAAAAUiRQAAAqIjgAAAJXQAAAAGIkcAAAMys4AAACV2AAAABCJFAAACoqKAAAAlVAAAAARyNQAAArm6gAAAIlcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AAAAAHwAAAAAPgAAAAAH/wAAAAP/gAAAAf/AAAAADyeAAAAHk8AAAAPJ4AAAAAwhgAAABhDAAAADCGAAAAAYIMAAAAwQYAAABggwAAAAGCDAAAAMEGAAAAYIMAAAABgAwAAADABgAAAGADAAAAAMAYAAAAYAwAAAAwBgAAAADweAAAAHg8AAAAPB4AAAAAf/AAAAA/+AAAAB/8AAAAAA+AAAAAB8AAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH///////////////////+A=="
   },
   {
+   "name": "Osc",
+   "fxid": 427,
+   "gid": 8,
+   "category": "Delay",
+   "id": 5636880,
+   "params": [
+    {
+     "name": "Note",
+     "max": 11,
+     "default": 9,
+     "choices": [
+      {
+       "label": "C",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "C#",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "D",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "D#",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      },
+      {
+       "label": "E",
+       "from": 4,
+       "to": 4,
+       "value": 4
+      },
+      {
+       "label": "F",
+       "from": 5,
+       "to": 5,
+       "value": 5
+      },
+      {
+       "label": "F#",
+       "from": 6,
+       "to": 6,
+       "value": 6
+      },
+      {
+       "label": "G",
+       "from": 7,
+       "to": 7,
+       "value": 7
+      },
+      {
+       "label": "G#",
+       "from": 8,
+       "to": 8,
+       "value": 8
+      },
+      {
+       "label": "A",
+       "from": 9,
+       "to": 9,
+       "value": 9
+      },
+      {
+       "label": "A#",
+       "from": 10,
+       "to": 10,
+       "value": 10
+      },
+      {
+       "label": "B",
+       "from": 11,
+       "to": 11,
+       "value": 11
+      }
+     ]
+    },
+    {
+     "name": "Octave",
+     "max": 5,
+     "default": 2,
+     "choices": [
+      {
+       "label": "1",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "2",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "3",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "4",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      },
+      {
+       "label": "5",
+       "from": 4,
+       "to": 4,
+       "value": 4
+      },
+      {
+       "label": "6",
+       "from": 5,
+       "to": 5,
+       "value": 5
+      }
+     ]
+    },
+    {
+     "name": "Wave",
+     "max": 4,
+     "default": 2,
+     "choices": [
+      {
+       "label": "Sine",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "Tri",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "Saw",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "Sqr",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      },
+      {
+       "label": "Pulse",
+       "from": 4,
+       "to": 4,
+       "value": 4
+      }
+     ]
+    },
+    {
+     "name": "Level",
+     "max": 100,
+     "default": 50
+    },
+    {
+     "name": "Mode",
+     "max": 3,
+     "default": 1,
+     "choices": [
+      {
+       "label": "Add",
+       "from": 0,
+       "to": 0,
+       "value": 0
+      },
+      {
+       "label": "Gate",
+       "from": 1,
+       "to": 1,
+       "value": 1
+      },
+      {
+       "label": "Ring",
+       "from": 2,
+       "to": 2,
+       "value": 2
+      },
+      {
+       "label": "Solo",
+       "from": 3,
+       "to": 3,
+       "value": 3
+      }
+     ]
+    },
+    {
+     "name": "Tone",
+     "max": 100,
+     "default": 70
+    },
+    {
+     "name": "Fine",
+     "max": 100,
+     "default": 50
+    },
+    {
+     "name": "Glide",
+     "max": 100,
+     "default": 0
+    },
+    {
+     "name": "Sub",
+     "max": 100,
+     "default": 0
+    }
+   ],
+   "cost": 6.0,
+   "cover": "IzAAAAAAAAAAAAAAAAAAAFRAAAAAAAAAAAAAAAAAAABSQAAAAAAAAAAAAAAAAAAAUUAAAAAAAAAAAAAAAAAAACYwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIHJXB1B1cDUnUAAAAAAAAFAldAJwJUBFUnAAAAAAAABwJXYCcCdgR3JwAAAAAAAAUCVUAlAlQEVSUAAAAAAAAFAiVwdQJXA1V1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAADAAAf/gD/4A/+AOAAAeAADwAAcAIAgCAIAgCAAAMgABkAAMACAIAgCAIAgAAOIABxAAOAAgCAIAgCAIAAGCAAwQAGAAIAgCAIAgCAADAgAYEADAACAIAgCAIAgADgIAcBADgAAgCAIAgCAIABgCAMAQBgAAIAgCAIAgCABwAgOAEBwAACAIAgCAIAgAwAIGABAwAAAgCAIAgCAIAYACDAAQYAAAIAgCAIAgCAcAAjgAEcAAACAIAgCAIAgMAAJgABMAAAAgCAIAgCAIOAADwAAeAAAAIAgCAIAgCCAAAwAAGAAAAD/4A/+AP/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////wAAAAAAAAAAAAAAAAAAAAAAAFJ3AAAABG4AAAAUlcAAAAB1JAAAAAqEAAAAFVUAAAAAdSYAAAAKhAAAAB3VgAAAAFUkAAAACoQAAAAdSQAAAABSJwAAAARkAAAAFUnAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AAAAAHwAAAAAPgAAAAAH/wAAAAP/gAAAAf/AAAAADyeAAAAHk8AAAAPJ4AAAAAwhgAAABhDAAAADCGAAAAAYIMAAAAwQYAAABggwAAAAGCDAAAAMEGAAAAYIMAAAABgAwAAADABgAAAGADAAAAAMAYAAAAYAwAAAAwBgAAAADweAAAAHg8AAAAPB4AAAAAf/AAAAA/+AAAAB/8AAAAAA+AAAAAB8AAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  {
    "name": "Oxide",
    "fxid": 403,
    "gid": 8,

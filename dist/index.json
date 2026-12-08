@@ -280,6 +280,15 @@
    "sha256": "1299cbc150a5a4afe225ebb1ebc5100a67c618cc2226018752a1d58040af6884"
   },
   {
+   "file": "Osc.ZDL",
+   "name": "Osc",
+   "gid": 8,
+   "fxid": 427,
+   "version": "0.01",
+   "bytes": 18390,
+   "sha256": "b4b6c93cbbc7fe9579513ef17a18346f4878cc98aba6159b5a1b7df8dde4714c"
+  },
+  {
    "file": "Oxide.ZDL",
    "name": "Oxide",
    "gid": 8,

@@ -7,6 +7,15 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **Osc** (new, Delay 427, version 0.01): a tone generator in the chain. Note,
+  Octave, Wave (sine, triangle, saw, square, pulse), Level, Mode (Add: the
+  tone plus the guitar; Gate: the tone follows your playing; Ring: guitar
+  times tone; Solo: the tone alone), Tone (a low-pass filter), Fine, Glide and
+  Sub (a square an octave down). Works on any MS-70CDR firmware. The
+  editor's picture shows the wave through the filter. Its knobs are built for
+  LFO and ADSR to move (LFO on Note plays random notes in semitones, ADSR on
+  Level makes a synth voice), but the LFO released now (0.01) can't move them:
+  that comes with the next LFO and the new ADSR. Not yet tried on the pedal.
 - **LFO** (Delay 425): moves one knob of another of this project's effects,
   with no editor or computer connected. Slot and Knob pick it; Depth, Rate,
   Shape (sine, triangle, saws, square, random, drift), Sync (4 bars to a 16th

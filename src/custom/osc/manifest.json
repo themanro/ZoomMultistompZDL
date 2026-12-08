@@ -1,0 +1,23 @@
+{
+  "effect_name": "Osc",
+  "comment": "Osc (9-knob): a tone generator in the chain. A note (Note + Octave + Fine) in one of five waves, through a low-pass filter (Tone), with a square one octave down (Sub), added to the guitar, gated by it, ring-modulating it, or alone. Its knobs are LFO and ADSR targets: Rand into Note gives random notes, ADSR into Level or Tone gives a synth voice. No firmware reads: any MS-70CDR firmware.",
+  "audio_func_name": "Fx_DLY_Osc",
+  "gid": 8,
+  "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_, like the rest of this project's effects.",
+  "fxid": 427,
+  "fxid_comment": "0x01AB. Project reserved Delay block, next to ADSR (426); free.",
+  "fxid_version": "0.01",
+  "flags_byte": 1,
+  "dsp_cost": 6.0,
+  "params": [
+    {"name": "Note", "max": 11, "default": 9, "comment": "params[5]. C .. B, in semitones."},
+    {"name": "Octave", "max": 5, "default": 2, "comment": "params[6]. 1-6: Octave 1 starts at C1 (32.7 Hz), 3 at C3 (131 Hz)."},
+    {"name": "Wave", "max": 4, "default": 2, "comment": "params[7]. Sine, Tri, Saw, Square, Pulse (25%)."},
+    {"name": "Level", "max": 100, "default": 50, "comment": "params[8]. The tone's level. Ring: how much of the guitar is ring-modulated."},
+    {"name": "Mode", "max": 3, "default": 1, "comment": "params[9]. Add: tone plus guitar. Gate: the tone follows your playing's level. Ring: guitar x tone. Solo: the tone alone."},
+    {"name": "Tone", "max": 100, "default": 70, "comment": "params[10]. Low-pass filter on the tone: 80 Hz .. 20 kHz."},
+    {"name": "Fine", "max": 100, "default": 50, "comment": "params[11]. -50 .. +50 cents; 50 = in tune."},
+    {"name": "Glide", "max": 100, "default": 0, "comment": "params[12]. Slide between notes: 0 = jump, up to ~2 s."},
+    {"name": "Sub", "max": 100, "default": 0, "comment": "params[13]. A square one octave down."}
+  ]
+}

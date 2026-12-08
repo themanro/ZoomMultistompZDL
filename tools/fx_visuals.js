@@ -1163,6 +1163,47 @@
       g.textAlign = "left";
     },
 
+    // Osc: the tone it makes, about two and a half cycles, through Tone's
+    // low-pass (worked out at the note's real pitch, so a low cutoff rounds a
+    // saw off as you hear it), with Sub's square an octave down and as tall
+    // as Level. It drifts slowly so it reads as live. The header names the
+    // note and its pitch, and the mode.
+    osc(g, q, v, t, C, dt) {
+      const s = v.s, T = tones(C), N = 240, CYC = 2.5;
+      const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], MODES = ["ADD", "GATE", "RING", "SOLO"];
+      const WAVES = ["SINE", "TRI", "SAW", "SQUARE", "PULSE"], GAIN = [1, 1.2, 1.1, 0.7, 0.8];
+      const note = q.raw(/^note$/i, 9), oct = q.raw(/^octave$/i, 2), wave = q.raw(/^wave$/i, 2), mode = q.raw(/^mode$/i, 1);
+      const level = q(/^level$/i, 0.5), fine = q(/^fine$/i, 0.5), sub = 0.6 * q(/^sub$/i, 0);
+      const hz = 32.7032 * Math.pow(2, (12 * oct + note + fine - 0.5) / 12), fc = 80 * Math.pow(250, q.raw(/^tone$/i, 70) / 100);
+      if (!("ph" in s)) s.ph = 0;
+      if (v.live) s.ph += 0.15 * dt;
+      const shape = p => { const f = p - Math.floor(p);
+        return GAIN[wave] * (wave === 0 ? Math.sin(TAU * f) : wave === 1 ? 1 - 4 * Math.abs(f - 0.5) : wave === 2 ? 2 * f - 1
+          : wave === 3 ? (f < 0.5 ? 1 : -1) : (f < 0.25 ? 1 : -1) + 0.5); };
+      const step = CYC / N, a = 1 - Math.exp(-TAU * fc * step / hz);   // the low-pass, per drawn point
+      let y = 0; const ys = [];
+      for (let i = -N; i < N; i++) {                   // a pre-roll, so the filter has settled
+        const p = s.ph + i * step, x = shape(p) + sub * ((p / 2 - Math.floor(p / 2)) < 0.5 ? 1 : -1);
+        y += a * (x - y);
+        if (i >= 0) ys.push(y);
+      }
+      const amp = mode === 2 ? 0.45 : Math.min(1, 0.3 + 0.7 * level), mid = 64, H = 40 * amp, X0 = 8, X1 = LW - 8, on = level > 0;
+      g.strokeStyle = css(lerp3(T.bg, T.fg, 0.25)); g.lineWidth = 1; g.setLineDash([3, 4]);
+      g.beginPath(); g.moveTo(X0, mid); g.lineTo(X1, mid); g.stroke(); g.setLineDash([]);
+      const pts = ys.map((u, i) => [X0 + i * (X1 - X0) / (N - 1), mid - Math.max(-1.6, Math.min(1.6, u)) * H]);
+      const trace = (w, al, c) => { g.lineWidth = w; g.strokeStyle = `rgba(${c.join(",")},${al})`; g.beginPath();
+        pts.forEach(([x, yy], i) => i ? g.lineTo(x, yy) : g.moveTo(x, yy)); g.stroke(); };
+      g.lineJoin = "round";
+      trace(5, on ? 0.18 : 0.08, T.hi);
+      trace(1.6, on ? 1 : 0.45, on ? T.hi : T.fg);
+      g.fillStyle = css(lerp3(T.bg, T.hi, 0.85)); g.font = "bold 9px ui-monospace, monospace";
+      g.textAlign = "left"; g.fillText(`${NOTES[note] || "A"}${(oct | 0) + 1}  ${hz < 100 ? hz.toFixed(1) : Math.round(hz)} Hz`, 6, 12);
+      g.textAlign = "right"; g.fillText(`${WAVES[wave] || "SAW"}  ${MODES[mode] || "ADD"}`, LW - 6, 12);
+      g.font = "8px ui-monospace, monospace"; g.fillStyle = css(lerp3(T.bg, T.fg, 0.6));
+      g.fillText(`TONE ${fc < 1000 ? Math.round(fc) + " Hz" : (fc / 1000).toFixed(1) + " kHz"}${sub ? "  SUB" : ""}`, LW - 6, LH - 6);
+      g.textAlign = "left";
+    },
+
     // Aurora: the reverb's frequency bands as curtains of light hanging from
     // a wavy edge that drifts (as on the pedal), low notes on the left. A note
     // lights its harmonics; the light dies away as Decay says (Tone lets the
@@ -2853,7 +2894,7 @@
     Droplets: ["grains"], Chopdly: ["chopdly"], Loop: ["loop"], Scrub: ["scrub"], Stasis: ["stasis"],
     GridDly: ["griddly"], Mangle: ["mangle"], Spiral: ["spiral"], Hydra: ["hydra"],
     Spool: ["spool"], Ring: ["ring"], DubSiren: ["dubsiren"], Gyre: ["gyre"],
-    Rooms: ["rooms"], Horizon: ["horizon"], HorizonL: ["horizon"], Cloud: ["cloud"], Aurora: ["aurora"], LFO: ["modlfo"], Galactic: ["galaxy"], Breather: ["breather"],
+    Rooms: ["rooms"], Horizon: ["horizon"], HorizonL: ["horizon"], Cloud: ["cloud"], Aurora: ["aurora"], LFO: ["modlfo"], Osc: ["osc"], Galactic: ["galaxy"], Breather: ["breather"],
     Flower: ["flower"], Taffy: ["taffy"], GenLoss: ["genloss"], Scope: ["scope"], Sweep: ["sweep"],
     Arrakis: ["arrakis"], DualShft: ["dualshft"], Microlm: ["microlm"], Choral: ["choral"],
     EuGate: ["eugate"], Dissolve: ["dissolve"], Shatter: ["shatter"], "S.GN_L": ["sgnl"],
