@@ -32,6 +32,7 @@ from manifest_params import write_param_header  # noqa: E402
 from zvis_build import Canvas, raw, c_bytes, dials, encode_zoom_rle, em_thumbnail  # noqa: E402
 from zdl_size_guard import check as size_check  # noqa: E402
 from selector_metadata import SELECTORS  # noqa: E402
+from stack_guard import check as stack_check  # noqa: E402
 
 TI_ROOT = Path("/Applications/ti/ti-cgt-c6000_8.5.0.LTS")
 CFLAGS = ["--c99", "--opt_level=2", "--interrupt_threshold=1", "--disable_software_pipeline", "-mv6740", "--abi=eabi", "--mem_model:data=far",
@@ -131,6 +132,7 @@ def main() -> None:
                     f"--output_file={obj}"], check=True, cwd=HERE)
     for junk in ("compiler.opt", "linker.cmd"):
         (HERE / junk).unlink(missing_ok=True)
+    stack_check(TI_ROOT / "bin" / "cl6x", [*CFLAGS, *(["--define=ZV_HOST"] if emu else []), f"--define=CHOPDLY_AUDIO_FUNC={audio_func}"], HERE / "chopdly.c", HERE)
 
     o = ObjFile(obj)                         # the zvis rules (src/custom/common/zvis_build.py)
     externals = {s["name"] for s in o.symbols if s["name"] and s["shndx"] == 0}

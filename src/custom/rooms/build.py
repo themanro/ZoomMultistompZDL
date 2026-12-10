@@ -24,6 +24,8 @@ from linker import LinkerConfig, link, params_from_manifest  # noqa: E402
 from manifest_params import write_param_header  # noqa: E402
 from stock_style_covers import POSITIONS
 from custom_covers import make_cover  # noqa: E402
+from stack_guard import check as stack_check  # noqa: E402
+from zdl_size_guard import check as size_check  # noqa: E402
 
 TI_ROOT = Path("/Applications/ti/ti-cgt-c6000_8.5.0.LTS")
 CL6X = TI_ROOT / "bin" / "cl6x"
@@ -83,6 +85,7 @@ def main() -> None:
         p = HERE / junk
         if p.exists():
             p.unlink()
+    stack_check(CL6X, [*CFLAGS, *(["--define=ROOMS_DISCRETE_MODE=1"] if args.discrete_mode_pilot else []), f"--define=ROOMS_AUDIO_FUNC={audio_func}"], src_c, HERE)
 
     cfg = LinkerConfig(
         effect_name=effect_name,
@@ -104,6 +107,7 @@ def main() -> None:
         knob3_blob_path="/tmp/__nonexistent__",
     )
     link(cfg)
+    size_check(out_zdl)
 
     print(f"\n[rooms] done -> {out_zdl}")
 
