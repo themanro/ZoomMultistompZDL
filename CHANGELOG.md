@@ -74,6 +74,15 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   (Carillon). Every ZDL in `dist/` comes out byte-identical.
 
 ### Editor
+- **Third-party `.ZDL` effects on the pedal:** when connected, the editor reads
+  any non-stock, non-repo `.ZDL` installed on the pedal once, parses its
+  SonicStomp descriptor table (effect name, knob names, ranges, defaults,
+  declared DSP cost) and 128×64 RLE screen cover directly from the binary, and
+  caches them in `localStorage` alongside the file header. Community packs that
+  share `(gid, fxid)` numbers across different collections (such as Matujuice,
+  Marc Fuentes 8FX, unnamed NAM slots 500+, or retired legacy IDs like 497)
+  resolve to the exact effect installed on the connected pedal with zero
+  duplicate menu entries and no effect on offline users.
 - **B1on (#15):** the editor reads a B1on's patches as it reads a G1on's: same
   134-byte format, five slots. Connect and Reload bank read all 100 patches (the
   G1on and the MS pedals stay at 50), with each effect named and its knobs as
