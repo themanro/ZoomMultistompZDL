@@ -15,6 +15,8 @@ sys.path.insert(0, str(ROOT / "src" / "airwindows" / "common"))
 from linker import LinkerConfig, ObjFile, link, params_from_manifest  # noqa: E402
 from manifest_params import write_param_header  # noqa: E402
 from custom_covers import make_cover  # noqa: E402
+from stack_guard import check as stack_check  # noqa: E402
+from zdl_size_guard import check as size_check  # noqa: E402
 
 TI_ROOT = Path("/Applications/ti/ti-cgt-c6000_8.5.0.LTS")
 CL6X = TI_ROOT / "bin" / "cl6x"
@@ -60,6 +62,7 @@ def main() -> None:
         p = HERE / junk
         if p.exists():
             p.unlink()
+    stack_check(CL6X, [*CFLAGS, f"--define=TONIC_AUDIO_FUNC={audio_func}"], src_c, HERE)
 
     parsed = ObjFile(obj)
     assert not any(s['name'] and s['shndx']==0 for s in parsed.symbols), 'Unexpected external helper'
@@ -90,6 +93,7 @@ def main() -> None:
         knob3_blob_path="/tmp/__nonexistent__",
     )
     link(cfg)
+    size_check(out_zdl)
 
     print(f"\n[tonic] done -> {out_zdl}")
 

@@ -3,7 +3,7 @@
 into ./dist/. Point the Zoom Effect Manager at that directory.
 
 Usage:
-    python3 build_all.py             # release plugins, clean dist first
+    python3 build_all.py             # release plugins (overwrites their ZDLs; deletes nothing)
     python3 build_all.py --all       # release + diagnostic/hardware-probe plugins
     python3 build_all.py gain        # single plugin
     python3 build_all.py gain hello  # subset
@@ -56,6 +56,15 @@ RELEASE_PLUGINS = [
     ("horizon",     CUSTOM_DIR / "horizon"     / "build.py"),
     ("horizonl",    CUSTOM_DIR / "horizonl"    / "build.py"),
     ("cloud",       CUSTOM_DIR / "cloud"       / "build.py"),
+    ("adsr",        CUSTOM_DIR / "adsr"        / "build.py"),
+    ("aurora",      CUSTOM_DIR / "aurora"      / "build.py"),
+    ("lfo",         CUSTOM_DIR / "lfo"         / "build.py"),
+    ("loop",        CUSTOM_DIR / "loop"        / "build.py"),
+    ("osc",         CUSTOM_DIR / "osc"         / "build.py"),
+    ("ring",        CUSTOM_DIR / "ring"        / "build.py"),
+    ("scope",       CUSTOM_DIR / "scope"       / "build.py"),
+    ("skull",       CUSTOM_DIR / "skull"       / "build.py"),
+    ("spectrum",    CUSTOM_DIR / "spectrum"    / "build.py"),
 ]
 
 # Dropped from the release set 2026-06-29 after hardware listening (user
@@ -121,10 +130,6 @@ def main(argv: list[str]) -> int:
     if not plugins:
         print(f"unknown plugin(s): {selected}", file=sys.stderr)
         return 1
-
-    if selected is None and not build_all:
-        for zdl in DIST.glob("*.ZDL"):
-            zdl.unlink()
 
     release_names = {name for name, _ in RELEASE_PLUGINS}
     failures: list[str] = []
@@ -204,7 +209,10 @@ def main(argv: list[str]) -> int:
 
     # Effect Manager loads these same-name PNGs alongside folder ZDLs.
     thumb_rc = subprocess.call([sys.executable, str(ROOT / "build" / "make_em_thumbnails.py")])
-    return name_check_rc or probe_check_rc or db_rc or thumb_rc
+    index_rc = subprocess.call([sys.executable, str(ROOT / "build" / "dist_index.py")])
+    if index_rc:
+        print("\ndist/index.json update FAILED", file=sys.stderr)
+    return name_check_rc or probe_check_rc or db_rc or thumb_rc or index_rc
 
 
 if __name__ == "__main__":

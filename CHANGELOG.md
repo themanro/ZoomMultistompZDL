@@ -56,6 +56,23 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   sideways. Its pedal screen and editor animation draw the bands as curtains of
   light. Not yet tried on the pedal.
 
+### Build
+- **`build_all.py` no longer deletes effects.** A full build used to empty
+  `dist/` and then rebuild only its release list, which would have lost 22
+  shipped effects (the Matujuice set, ADSR, Aurora, LFO, Loop, Osc, Ring,
+  Scope, Skull, Spectrum, Tonic). Builds now only overwrite their own ZDLs;
+  remove a renamed effect's old file by hand.
+- **Release list complete:** ADSR, Aurora, LFO, Loop, Osc, Ring, Scope, Skull
+  and Spectrum added, so a full build rebuilds every shipped effect that has
+  source. Tonic stays experimental.
+- **`dist/index.json` rebuilt by every build** that succeeds; a failed index
+  update fails the build.
+- **Stack and size guards in every effect build.** All builds now stop on an
+  audio-function stack frame over 300 bytes (`build/stack_guard.py`) and on a
+  ZDL over the proven 32,126 bytes (`build/zdl_size_guard.py`); 29 builds
+  lacked the stack check and 20 the size check. Largest frame today: 272 bytes
+  (Carillon). Every ZDL in `dist/` comes out byte-identical.
+
 ### Editor
 - **B1on (#15):** the editor reads a B1on's patches as it reads a G1on's: same
   134-byte format, five slots. Connect and Reload bank read all 100 patches (the

@@ -21,6 +21,7 @@ from linker import LinkerConfig, ObjFile, link, params_from_manifest  # noqa: E4
 from screen_image import Canvas, encode_zoom_rle  # noqa: E402,F401
 from stock_style_covers import round_shape, fill  # noqa: E402,F401
 from zdl_size_guard import check as size_check  # noqa: E402
+from stack_guard import check as stack_check  # noqa: E402
 from make_em_thumbnails import render as em_thumbnail  # noqa: E402
 
 TI_ROOT = Path("/Applications/ti/ti-cgt-c6000_8.5.0.LTS")
@@ -81,6 +82,7 @@ def build(here: Path, cover_rle: bytes) -> Path:
                    check=True, cwd=here)
     for junk in ("compiler.opt", "linker.cmd"):
         (here / junk).unlink(missing_ok=True)
+    stack_check(TI_ROOT / "bin/cl6x", [*CFLAGS, *(["--define=ZV_HOST"] if emu else [])], here / f"{name.lower()}.c", here)
     o = ObjFile(obj)
     externals = {s['name'] for s in o.symbols if s['name'] and s['shndx'] == 0}
     assert externals <= {f"_{audio}_Info"}, f"unexpected externals {externals}"
