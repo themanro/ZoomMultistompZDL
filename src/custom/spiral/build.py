@@ -12,6 +12,7 @@ differs). Run from the repo root:  python3 build_all.py spiral
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -27,7 +28,12 @@ from custom_covers import make_cover  # noqa: E402
 from stack_guard import check as stack_check  # noqa: E402
 from zdl_size_guard import check as size_check  # noqa: E402
 
-TI_ROOT = Path("/Applications/ti/ti-cgt-c6000_8.5.0.LTS")
+_DEFAULT_TI = Path("/Applications/ti/ti-cgt-c6000_8.5.0.LTS")
+if not _DEFAULT_TI.exists():
+    _LOCAL_TI = ROOT.parent / "ti-cgt-c6000_8.5.0.LTS"
+    if _LOCAL_TI.exists():
+        _DEFAULT_TI = _LOCAL_TI
+TI_ROOT = Path(os.environ.get("TI_CGT", str(_DEFAULT_TI)))
 CL6X = TI_ROOT / "bin" / "cl6x"
 
 CFLAGS = [

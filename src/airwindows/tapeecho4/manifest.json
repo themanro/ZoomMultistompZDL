@@ -7,20 +7,19 @@
   "gid_comment": "0x08 = Delay -> Fx_DLY_; consolidated under DLY.",
   "fxid": 914,
   "fxid_comment": "0x0392. Was 409 until 2026-10-29, which TEcho4.ZDL (repeat98/ZoomMultistompZDL) also used: swapping the two froze an MS-70CDR at boot. 914 is used by no collection in any group.",
-  "fxid_version": "1.02",
+  "fxid_version": "1.03",
   "flags_byte": 1,
   "params": [
     {
-      "name": "Tempo",
-      "type": "tempo",
-      "max": 240,
-      "default": 120,
-      "flags": 40,
-      "scale": "bpm",
-      "audio_min": 40.0,
-      "audio_max": 200.0,
-      "audio_default": 0.5,
-      "comment": "BPM source for synced delay times. Descriptor is marked with the stock tempo flag pattern; true tap-tempo host writes still need hardware proof."
+      "name": "Time",
+      "type": "knob",
+      "max": 425,
+      "default": 0,
+      "scale": "sync_bpm_ms",
+      "audio_min": 10.0,
+      "audio_max": 1480.0,
+      "audio_default": 0.0,
+      "comment": "0 = SYNC (MIDISTOMP ZMT transport block / 120 BPM fallback), 1..201 = 40..240 BPM (with Div), 202..425 = direct 10..1480 ms (Div bypassed)."
     },
     {
       "name": "Div",

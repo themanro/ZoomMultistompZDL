@@ -7,6 +7,17 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **Spool 1.03, Spiral 1.01 and Hydra 1.01 — working Tempo above 100, MIDISTOMP SYNC, and free milliseconds:**
+  their edit handlers store `raw * 0.01f`, so knob values `101..240` (`1.01..2.40`)
+  tripped `zoom_param_norm01`'s `> 1.0f` fallback and were divided by 100 a second
+  time, collapsing **Spool** around `42 BPM` and clamping **Spiral** and **Hydra**
+  to `40 BPM`. Their tempo control is now **Time** (`default = 0`): `0` is `SYNC`
+  (live BPM from MIDISTOMP's `ZMT` transport block at `0x1181FF00` — MIDI Clock,
+  tap tempo or patch `TEMPO` — with a `120 BPM` fallback on stock firmware),
+  `1..201` is manual `40..240 BPM` (`40B..240B` on the pedal) scaled by `Div`, and
+  `202..max` sets free delay/window time in milliseconds (`10 ms..1.48 s` on Spool,
+  `36 ms..2.70 s` on Spiral, `10 ms..1.11 s` on Hydra) bypassing `Div`. Both the
+  pedal screen (`ZDL_GetLabel_*`) and the editor show `SYNC`, `BPM`, `ms` and `s`.
 - **LFO 0.03: Quant.** A new 8th knob snaps the movement to a scale: Chrom,
   Major, Minor, Dorian, Phrygian, Lydian, Mixolydian, harmonic minor, major
   and minor pentatonic, Blues, whole tone, fifths or octaves. It counts in the

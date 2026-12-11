@@ -45,17 +45,22 @@
 #include <stdint.h>
 
 #include "../../airwindows/common/zoom_params.h"
+#include "../../airwindows/common/zoom_time_sync.h"
 #include "hydra_params.h"
 
 #ifndef HYDRA_AUDIO_FUNC
 #define HYDRA_AUDIO_FUNC Fx_DLY_Hydra
 #endif
 
+#ifdef __TI_COMPILER_VERSION__
 #define HYDRA_DO_PRAGMA(x) _Pragma(#x)
 #define HYDRA_EXPAND_PRAGMA(x) HYDRA_DO_PRAGMA(x)
 #define HYDRA_CODE_SECTION(f) HYDRA_EXPAND_PRAGMA(CODE_SECTION(f, ".audio"))
-
+#define HYDRA_ALWAYS_INLINE(f) HYDRA_EXPAND_PRAGMA(FUNC_ALWAYS_INLINE(f))
 HYDRA_CODE_SECTION(HYDRA_AUDIO_FUNC)
+#else
+#define HYDRA_ALWAYS_INLINE(f)
+#endif
 
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
@@ -74,7 +79,8 @@ HYDRA_CODE_SECTION(HYDRA_AUDIO_FUNC)
 #define HY_WIN_MAX  49152
 #define HY_SR_X60   2646000.0f   /* 44100*60: samples per quarter = this / BPM */
 #define HY_BPM_MIN  40.0f
-#define HY_BPM_MAX  240.0f
+#define HY_BPM_MAX  250.0f
+#define HY_START_MS 10
 /* Quadratic seed for 1/BPM through 40/140/240 + 4 Newton-Raphson steps.
  * Multiplies only: a runtime divide would pull in __c6xabi_divf, a freeze
  * class. Worst relative error over the range is 2.0e-9. */
@@ -95,6 +101,7 @@ typedef struct HydraState {
     float lp;
 } HydraState;
 
+HYDRA_ALWAYS_INLINE(hy_soft)
 static inline float hy_soft(float x)
 {
     if (x > 1.0f) return 1.0f;
@@ -103,6 +110,7 @@ static inline float hy_soft(float x)
 }
 
 /* Linear-interpolated ring read. pos is already wrapped into [0, HY_BUF). */
+HYDRA_ALWAYS_INLINE(hy_read)
 static inline float hy_read(const float *buf, float pos)
 {
     int32_t i0 = (int32_t)pos;
@@ -112,6 +120,7 @@ static inline float hy_read(const float *buf, float pos)
     return buf[a] * (1.0f - fr) + buf[b] * fr;
 }
 
+HYDRA_ALWAYS_INLINE(hy_wrap)
 static inline float hy_wrap(float pos)
 {
     if (pos >= (float)HY_BUF) pos -= (float)HY_BUF;
@@ -157,23 +166,24 @@ void HYDRA_AUDIO_FUNC(unsigned int *ctx)
     }
 
     float dv   = zoom_param_norm01(params[HYDRA_DIV_SLOT],   HYDRA_DIV_DEFAULT_NORM);
-    float tp   = zoom_param_norm01(params[HYDRA_TEMPO_SLOT], HYDRA_TEMPO_DEFAULT_NORM);
-    float fast = zoom_param_norm01(params[HYDRA_FAST_SLOT],   HYDRA_FAST_DEFAULT_NORM);
-    float slow = zoom_param_norm01(params[HYDRA_SLOW_SLOT],   HYDRA_SLOW_DEFAULT_NORM);
-    float tone = zoom_param_norm01(params[HYDRA_TONE_SLOT],   HYDRA_TONE_DEFAULT_NORM);
-    float mix  = zoom_param_norm01(params[HYDRA_MIX_SLOT],    HYDRA_MIX_DEFAULT_NORM);
+    int timeRaw = zoom_time_raw_from_param(params[HYDRA_TIME_SLOT],
+                                           HYDRA_TIME_UI_DEFAULT,
+                                           HYDRA_TIME_UI_MAX);
+    float fast = zoom_param_norm01(params[HYDRA_FAST_SLOT],  HYDRA_FAST_DEFAULT_NORM);
+    float slow = zoom_param_norm01(params[HYDRA_SLOW_SLOT],  HYDRA_SLOW_DEFAULT_NORM);
+    float tone = zoom_param_norm01(params[HYDRA_TONE_SLOT],  HYDRA_TONE_DEFAULT_NORM);
+    float mix  = zoom_param_norm01(params[HYDRA_MIX_SLOT],   HYDRA_MIX_DEFAULT_NORM);
 
-    /* Window used to be a free cubic sweep over 5.8ms..743ms, which is why it
-     * "never got dialled in to tempo": the re-trigger rate IS the rhythm of the
-     * two ghost layers, and nothing tied it to the beat. It is now a musical
-     * division, so the 2x head lands on the subdivision and the 0.5x drag is
-     * coherent with it. Position 0 keeps the old granular mode, which the
-     * tempo ladder cannot reach at any sane BPM. */
     int32_t W;
-    if (dv < 0.0625f) {
+    if (timeRaw >= ZOOM_TIME_RAW_MS_START) {
+        int winMs = zoom_time_raw_to_ms(timeRaw, HY_START_MS);
+        W = (int32_t)((float)winMs * 44.1f + 0.5f);
+    } else if (dv < 0.0625f) {
         W = HY_WIN_MIN;                          /* Grain: free-running */
     } else {
-        float bpm = tp * HY_BPM_MAX;
+        float bpm = (timeRaw == ZOOM_TIME_RAW_SYNC)
+                        ? zoom_zmt_bpm(120.0f)
+                        : (float)(39 + timeRaw);
         if (bpm < HY_BPM_MIN) bpm = HY_BPM_MIN;
         else if (bpm > HY_BPM_MAX) bpm = HY_BPM_MAX;
 
@@ -257,4 +267,9 @@ void HYDRA_AUDIO_FUNC(unsigned int *ctx)
     st->slowPos = slowPos;
     st->grainT = gt;
     st->lp = lp;
+}
+
+int ZDL_GetLabel_1(unsigned int value, char *out)
+{
+    return zoom_time_format_pedal(value, (unsigned int)HY_START_MS, (unsigned int)HYDRA_TIME_UI_MAX, out);
 }

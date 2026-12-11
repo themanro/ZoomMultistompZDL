@@ -750,3 +750,30 @@ test('a file read whose block fails its checksum is read again, and progress is 
  await assert.rejects(c.fsRead('HORIZON.ZDL'),/failed its checksum 3 times.*Modwerk/);
  assert.equal(opens(),3);
 });
+test('Spool, Spiral, and Hydra Time knob formats SYNC, BPM, and ms and round-trips patch bits',()=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ const dbLine=src.split('\n').find(l=>l.startsWith('const DB='));
+ const c=context({String});
+ vm.runInContext(dbLine+'\n'+codec+'\n'+fn('syncBpmMsToMs')+'\n'+fn('formatKnobVal')+';globalThis.DB=DB;globalThis.base=EMPTY146.slice();',c);
+ assert.equal(c.formatKnobVal(0,0,'sync_bpm_ms',10),'SYNC');
+ assert.equal(c.formatKnobVal(1,0,'sync_bpm_ms',10),'40 BPM');
+ assert.equal(c.formatKnobVal(81,0,'sync_bpm_ms',10),'120 BPM');
+ assert.equal(c.formatKnobVal(201,0,'sync_bpm_ms',10),'240 BPM');
+ assert.equal(c.formatKnobVal(202,0,'sync_bpm_ms',10),'10 ms');
+ assert.equal(c.formatKnobVal(303,0,'sync_bpm_ms',10),'380 ms');
+ assert.equal(c.formatKnobVal(425,0,'sync_bpm_ms',10),'1.48 s');
+ assert.equal(c.formatKnobVal(202,0,'sync_bpm_ms',36),'36 ms');
+ assert.equal(c.formatKnobVal(534,0,'sync_bpm_ms',36),'2.70 s');
+ for(const [name,idx,max,minMs] of [['Spool',0,425,10],['Spiral',1,534,36],['Hydra',1,388,10]]){
+  const e=c.DB.custom.find(x=>x.name===name&&!x.credit);
+  assert.ok(e,name);
+  const p=e.params[idx];
+  assert.equal(p.name,'Time');assert.equal(p.max,max);assert.equal(p.default,0);
+  assert.equal(p.fmt,'sync_bpm_ms');assert.equal(p.minMs,minMs);
+  for(let s=0;s<6;s++){
+   const pt=c.decodePatch(c.base);pt.fx[s][1]=e.id;pt.fx[s][idx+2]=max;
+   const rt=c.decodePatch(c.encodePatch(pt,c.base));
+   assert.equal(rt.fx[s][idx+2],max);
+  }
+ }
+});
