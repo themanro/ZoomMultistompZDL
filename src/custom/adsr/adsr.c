@@ -241,7 +241,7 @@ void Fx_DLY_ADSR(uintptr_t *ctx)
         st->pk4 = pk;
     }
     if ((++st->tick & (TICK - 1u)) != 0u && st->step == 0u && st->z.phase == ZV_IDLE) {
-        if ((int)st->z.since < (int)ZV_GAP) st->z.since++;          /* between updates, nothing being drawn: */
+        if (st->z.since < ZV_GAP) st->z.since++;          /* between updates, nothing being drawn: */
         return;                                                       /* zvis's frame clock, as zv_service keeps it */
     }
     {

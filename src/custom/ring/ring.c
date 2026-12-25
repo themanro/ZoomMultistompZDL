@@ -4,7 +4,7 @@
  * frame waits for a rising zero crossing (or free-runs), takes 128 points of
  * `spc` samples each, and draws them around a circle -- radius = base + signal
  * -- as a closed white line on the black panel, rotated a little more every
- * frame. 32 segments per callback, then zvis encodes and shows it (~30 fps).
+ * frame. 32 segments per callback, then zvis encodes and shows it (~5 fps).
  * The LCD's pixels are ~1.4x taller than wide, so x radii are stretched by 1.4
  * to look round. See ../common/zvis.h. */
 #include <stdint.h>
@@ -22,7 +22,7 @@ extern unsigned int _Fx_DLY_Ring_Info[];
 #define RMIN     3.0f
 #define RMAX     30.0f
 #define ASPECT   1.4f
-#define FREE_RUN 1024u                       /* keep spinning at ~30 fps in silence */
+#define FREE_RUN 1024u                       /* callbacks to wait for a trigger, so it spins in silence too */
 
 enum { ARM, TRIG, CAPTURE, COPY, DRAW };
 

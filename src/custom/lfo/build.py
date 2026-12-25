@@ -158,8 +158,8 @@ def main() -> None:
     out_zdl = out_dir / f"{effect_name}.ZDL"
     stage = int(os.environ.get("LFO_STAGE", "2"))
     defines = [*(["--define=ZV_HOST"] if emu else []), f"--define=LFO_STAGE={stage}"]
-    variant = os.environ.get("LFO_VARIANT", "")       # test variants: "fast" (~30 frames a second), "noscreen"
-    if variant == "fast":                              # zvis's own pace, ~30 frames a second (froze MIDISTOMP's buttons)
+    variant = os.environ.get("LFO_VARIANT", "")       # test variants: "fast" (no wait of LFO's own), "noscreen"
+    if variant == "fast":                              # zvis's own pace (ZV_GAP), now the default too
         defines.append("--define=LFO_FRAME_CBS=0u")
     elif variant == "noscreen":
         defines.append("--define=LFO_NOSCREEN")

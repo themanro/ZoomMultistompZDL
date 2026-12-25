@@ -49,8 +49,8 @@ Slot goes to Off. It only plugs into the effects listed below.
 The header shows the slot and effect it moves, the knob, the scale if Quant is on, the shape, and the rate
 or the sync and tempo. Below it, the knob's movement scrolls by, two cycles
 across the screen at any rate. Like the other live screens it updates about
-30 times a second, or about 5 on MIDISTOMP: at 30, a pedal running MIDISTOMP
-2.0.4 stopped responding to its buttons while LFO's screen was up. What the header says when it can't move a knob:
+5 times a second: at 30, the pedal stopped responding to its buttons while
+LFO's screen was up. What the header says when it can't move a knob:
 
 | Header | Means |
 | --- | --- |

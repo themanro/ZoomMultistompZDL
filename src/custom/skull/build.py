@@ -100,7 +100,7 @@ for i, f in enumerate(frames):
 assert len(lz) < 65536
 
 
-# Idle timelines: one frame number per shown frame (~30 per second).
+# Idle timelines: one frame number per shown frame (~5 per second).
 def hold(seq, f, n):
     seq += [f] * n
 look = []

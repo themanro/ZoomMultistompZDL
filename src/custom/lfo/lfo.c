@@ -43,8 +43,8 @@ extern unsigned int _Fx_DLY_LFO_Info[];
 #ifndef LFO_STAGE
 #define LFO_STAGE 2
 #endif
-/* Screen pace: zvis shows a frame every 184 callbacks (~30 a second), or every 1100 (~5) on
- * MIDISTOMP, where 30 starved the pedal's buttons (LFO's stage 1 test, 2026-12-02; ZV_GAP_MST).
+/* Screen pace: zvis shows a frame every 1100 callbacks (~5 a second); at 184 (~30) the pedal's
+ * buttons starved (LFO's stage 1 test, 2026-12-02; ZV_GAP).
  * LFO_FRAME_CBS adds a wait of its own after each frame (test builds). LFO_NOSCREEN: no screen. */
 #ifndef LFO_FRAME_CBS
 #define LFO_FRAME_CBS 0u
@@ -336,7 +336,7 @@ void Fx_DLY_LFO(uintptr_t *ctx)
         return;
     }
     if ((++st->tick & (TICK - 1u)) != 0u && st->step == 0u && st->z.phase == ZV_IDLE) {
-        if ((int)st->z.since < (int)ZV_GAP) st->z.since++;          /* between updates, nothing being drawn: */
+        if (st->z.since < ZV_GAP) st->z.since++;          /* between updates, nothing being drawn: */
         return;                                                       /* zvis's frame clock, as zv_service keeps it */
     }
     {

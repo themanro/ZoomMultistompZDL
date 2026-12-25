@@ -19,7 +19,7 @@
  *
  * Frames are stored compressed (build.py lz_row) and decoded two block rows per
  * callback; every step of the drawing is split so no callback does much. Then
- * zvis encodes and shows the frame (~30 fps), only while this card is on
+ * zvis encodes and shows the frame (~5 fps), only while this card is on
  * screen. See ../common/zvis.h. */
 #include <stdint.h>
 #include "zvis.h"

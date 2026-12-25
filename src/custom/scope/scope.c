@@ -4,7 +4,7 @@
  * (zv_visible), each frame: wait for a rising zero crossing (or free-run),
  * capture 128 columns of `spc` samples -- min/max of (L+R)/2 (Wave) or L
  * against R as points (XY) -- then draw them over the static background in four
- * steps and hand the frame to zvis, which encodes and shows it (~30 fps).
+ * steps and hand the frame to zvis, which encodes and shows it (~5 fps).
  * Full screen (0.03): the plot uses all 64 rows and the knob boxes are hidden.
  * See ../common/zvis.h for the firmware side and its rules. */
 #include <stdint.h>
