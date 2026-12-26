@@ -750,3 +750,16 @@ test('a file read whose block fails its checksum is read again, and progress is 
  await assert.rejects(c.fsRead('HORIZON.ZDL'),/failed its checksum 3 times.*Modwerk/);
  assert.equal(opens(),3);
 });
+test('MIDISTOMP Input change re-sends a known routing Mode scaled to the new input choice',()=>{
+ const sent=[];const els={};
+ const mk=t=>({tagName:t.toUpperCase(),children:[],style:{},setAttribute(){},append(...a){this.children.push(...a);},appendChild(a){this.children.push(a);return a;}});
+ const box=mk('div');
+ const c=context({$:id=>id==='mstRouting'?box:els[id]||null,document:{createElement:mk,createElementNS:(_,t)=>mk(t)},
+  SVGNS:'svg',window:{},mstPref:(_,d)=>d,mstSave:()=>{},mstInspector:()=>{},mstDraw:()=>{},mstBindDrag:()=>{},
+  mstSet:(k,v)=>sent.push([k,v])});
+ vm.runInContext('var mstBuilt=false,mstKnown={mode:true},mstVal={mode:1};\n'+fn('mstBuild'),c);
+ c.mstBuild();
+ const inputSel=box.children[0].children[1].children[0].children[1];
+ inputSel.value='stereo';inputSel.onchange();
+ assert.deepEqual(sent,[['mode',1]]);
+});
