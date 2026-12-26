@@ -750,3 +750,105 @@ test('a file read whose block fails its checksum is read again, and progress is 
  await assert.rejects(c.fsRead('HORIZON.ZDL'),/failed its checksum 3 times.*Modwerk/);
  assert.equal(opens(),3);
 });
+test('third-party .ZDLs on the pedal: zdlParseEffect decodes real knobs/cost/cover, caches in localStorage, and resolves shared fxids per pedal',async()=>{
+ const path=require('node:path');
+ const btoa=s=>Buffer.from(s,'latin1').toString('base64');
+ const line=k=>src.split('\n').find(l=>l.startsWith(k));
+ const store={};
+ const el=tag=>({tag,children:[],label:'',value:'',textContent:'',disabled:false,appendChild(ch){this.children.push(ch);},set innerHTML(_){this.children=[];}});
+ const index=JSON.parse(fs.readFileSync(path.join(__dirname,'../../dist/index.json'),'utf8')).effects;
+ const c=context({btoa,Uint8Array,DataView,Object,JSON,DEVID:0x61,midiOut:{},patch:null,render:()=>{},$:()=>null,
+  document:{createElement:el},location:{hostname:'example.com'},fsHeads:new Map(),fsIndex:index,
+  localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}}});
+ vm.runInContext([
+  line('const DB='),
+  src.slice(src.indexOf('(function expandGeneratedSlots()'),src.indexOf('})();',src.indexOf('(function expandGeneratedSlots()'))+5),
+  'const BYID={};let fsExternalFx=[];',
+  fn('rebuildById'),'rebuildById();',
+  fn('fsInfo'),
+  line('const fsRetired='),line('const fsLocal='),line('const fsProbeName='),fn('fsProbe'),fn('fsOurs'),line('const fsMaybeOurs='),fn('fsZoomOf'),
+  line('const ZDL_CATS='),fn('zdlCoverB64'),fn('zdlParseEffect'),line('const fsIsThirdParty='),
+  'let fsInstalled=null,fsHeadsFor=null;',
+  line('const fsHeadsKey='),line('const fsKeepHead='),fn('fsHeadsLoad'),fn('fsHeadsSave'),line('const fsPatchId='),
+  fn('fsHead'),fn('fsSetInstalled'),fn('effectOptions'),
+  'globalThis.api={DB,BYID,zdlParseEffect,zdlCoverB64,fsPatchId,fsHead,fsHeadsLoad,fsSetInstalled,effectOptions,resetHeads:()=>{fsHeads.clear();fsHeadsFor=null;}};'
+ ].join('\n'),c);
+ const {api}=c;
+
+ // 1. Byte-accurate parity against shipped dist/*.ZDL binaries (Aurora, Cloud, GridDly).
+ for(const stem of ['Aurora','Cloud','GridDly']){
+  const raw=fs.readFileSync(path.join(__dirname,'../../dist/'+stem+'.ZDL'));
+  const got=api.zdlParseEffect(raw),want=api.DB.custom.find(e=>e.name===stem);
+  assert.equal(got.name,want.name);
+  assert.equal(got.gid,want.gid);
+  assert.equal(got.fxid,want.fxid);
+  assert.equal(got.id,want.id);
+  assert.equal(got.cost,want.cost);
+  assert.equal(got.cover,want.cover);
+  assert.deepEqual(JSON.parse(JSON.stringify(got.params)),JSON.parse(JSON.stringify(want.params.map(({name,max,default:d})=>({name,max,default:d})))));
+ }
+
+ // 2. Offline / before reading a pedal: shared IDs 8/501 and 8/497 stay on the repo's own entries.
+ const id501=api.fsPatchId({gid:8,fxid:501}),id497=api.fsPatchId({gid:8,fxid:497});
+ assert.equal(api.BYID[id501].name,'NAMLite — capture 18');
+ assert.equal(api.BYID[id497].name,'Carillon (old 497)');
+
+ // 3. Build two third-party .ZDLs from a real ZDL binary by patching fxid + descriptor name/knobs.
+ function makeThirdPartyZdl(fxid,effName,knobs){
+  const b=Uint8Array.from(fs.readFileSync(path.join(__dirname,'../../dist/Galactic.ZDL')));
+  b[0x3c]=8;b[0x40]=fxid&0xff;b[0x41]=(fxid>>8)&0xff;
+  const sig=[0x4f,0x6e,0x4f,0x66,0x66,0];
+  let at=-1;for(let i=0;i+0x60<=b.length;i++)if(sig.every((v,k)=>b[i+k]===v)&&(b[i+0x3c]===0xff&&b[i+0x3f]===0xff)){at=i;break;}
+  assert(at>0);
+  const v=new DataView(b.buffer);
+  const putName=(off,s)=>{b.fill(0,off,off+10);for(let i=0;i<Math.min(9,s.length);i++)b[off+i]=s.charCodeAt(i);};
+  putName(at+0x30,effName);
+  knobs.forEach(([nm,mx,df],idx)=>{
+   const o=at+(idx+2)*0x30;putName(o,nm);
+   v.setUint32(o+0x0c,mx,true);v.setUint32(o+0x10,df,true);
+   v.setUint32(o+0x2c,idx===knobs.length-1?4:0,true);
+  });
+  return b;
+ }
+ const uroBytes=makeThirdPartyZdl(501,'Uroboros',[['Mode',100,0],['Repeat',100,50],['Echo',100,35]]);
+ const nimBytes=makeThirdPartyZdl(497,'Nimbus',[['Size',100,55],['Pitch',100,50],['Mix',100,25]]);
+ const disk={'UROBOROS.ZDL':uroBytes,'NIMBUS.ZDL':nimBytes};
+
+ // Simulate an existing legacy cache entry for UROBOROS.ZDL (header cached without .fx) and a fresh NIMBUS.ZDL.
+ store['pe-fx-heads-v1:97']=JSON.stringify({'UROBOROS.ZDL':{size:uroBytes.length,info:{gid:8,fxid:501,version:'1.00'}}});
+ api.fsHeadsLoad();
+ let fullReads=0,headReads=0;
+ c.fsRead=async(name,blocks)=>{const d=disk[name.toUpperCase()];if(blocks===1){headReads++;return Array.from(d.slice(0,512));}fullReads++;return Array.from(d);};
+ const pedalFiles=[{name:'UROBOROS.ZDL',size:uroBytes.length},{name:'NIMBUS.ZDL',size:nimBytes.length}];
+ for(const f of pedalFiles)f.info=await api.fsHead(f);
+ assert.equal(headReads,1,'UROBOROS reused cached header; only NIMBUS read block 1');
+ assert.equal(fullReads,2,'both third-party ZDLs read once to extract descriptor + cover');
+ assert.equal(api.fsSetInstalled(pedalFiles),true);
+
+ // Connected to Pedal A: 8/501 resolves to Uroboros and 8/497 resolves to Nimbus, with no duplicate <option> values.
+ assert.equal(api.BYID[id501].name,'Uroboros');
+ assert.equal(api.BYID[id501].credit,'Marc Fuentes 8FX');
+ assert.deepEqual(Array.from(api.BYID[id501].params.map(p=>p.name)),['Mode','Repeat','Echo']);
+ assert.equal(api.BYID[id497].name,'Nimbus');
+ const sel=el('select');api.effectOptions(sel,0,id501);
+ const opts=sel.children.flatMap(g=>g.tag==='optgroup'?g.children.map(o=>({value:Number(o.value),text:o.textContent})):[]);
+ assert.deepEqual(opts.filter(o=>o.value===id501).map(o=>o.text),['Uroboros']);
+ assert.deepEqual(opts.filter(o=>o.value===id497).map(o=>o.text),['Nimbus']);
+
+ // 4. Reconnect with warm localStorage cache: 0 MIDI reads!
+ fullReads=0;headReads=0;
+ api.resetHeads();api.fsHeadsLoad();
+ for(const f of pedalFiles)f.info=await api.fsHead({name:f.name,size:f.size});
+ assert.equal(headReads,0);assert.equal(fullReads,0);
+
+ // 5. Another user's pedal with GOOEY.ZDL at 8/501 resolves 8/501 to Gooey instead of Uroboros.
+ const gooeyBytes=makeThirdPartyZdl(501,'Gooey',[['Drive',100,40],['Tone',100,60]]);
+ disk['GOOEY.ZDL']=gooeyBytes;
+ const pedalB=[{name:'GOOEY.ZDL',size:gooeyBytes.length}];
+ pedalB[0].info=await api.fsHead(pedalB[0]);
+ api.fsSetInstalled(pedalB);
+ assert.equal(api.BYID[id501].name,'Gooey');
+ assert.match(api.BYID[id501].credit,/Matujuice/);
+ assert.deepEqual(Array.from(api.BYID[id501].params.map(p=>p.name)),['Drive','Tone']);
+ assert.equal(api.BYID[id497].name,'Carillon (old 497)','497 falls back to repo legacy alias when Nimbus is not on this pedal');
+});

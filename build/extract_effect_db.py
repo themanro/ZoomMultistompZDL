@@ -359,6 +359,7 @@ def main() -> None:
     # aliases). Sources: each project's own manifests or its row in
     # repeat98/ZoomMultistompZDL docs/FXID-REGISTRY.md, checked 2026-11-20.
     MATU = "Matujuice pack by Luca Matturro, not in this project's dist/"
+    MARCF = "Marc Fuentes 8FX"
     db["others"] = [
         {"name": n, "gid": g, "fxid": f, "credit": c} for n, g, f, c in [
             ("LOUDER",          8, 481, MATU),
@@ -368,7 +369,13 @@ def main() -> None:
             ("Gooey",           8, 501, MATU),
             ("DJFilter",        8, 502, MATU),
             ("TEcho4",          8, 946, "repeat98/ZoomMultistompZDL"),
-            ("SilverSt",        8, 505, "marcfuentes/silverst-zdl"),
+            ("424mkI",          8, 515, MARCF),
+            ("Dustfall",        8, 504, MARCF),
+            ("Gatsby",          8, 502, MARCF),
+            ("Nimbus",          8, 497, MARCF),
+            ("Shields",         8, 510, MARCF),
+            ("SilverSt",        8, 505, MARCF),
+            ("Uroboros",        8, 501, MARCF),
             ("DrumBox",         7, 520, "Barsik-Barbosik/Custom-Zoom-ZDL-Effects"),
             ("SYNX2",           7, 915, "Leemuzhko/Zoom-ZDL-FX"),
         ]
