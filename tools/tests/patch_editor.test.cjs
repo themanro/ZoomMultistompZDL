@@ -750,3 +750,26 @@ test('a file read whose block fails its checksum is read again, and progress is 
  await assert.rejects(c.fsRead('HORIZON.ZDL'),/failed its checksum 3 times.*Modwerk/);
  assert.equal(opens(),3);
 });
+test('Clean orphans deletes unlisted Zoom ZDLs while keeping listed effects, custom effects, and system files',async()=>{
+ const pid=(gid,fxid)=>(((fxid&63)<<17)|(((fxid>>6)&1)<<30)|(((fxid>>7)&7)<<8)|(gid<<1))>>>0;
+ const DB={stock:[
+  {name:'Hall',gid:9,fxid:5,id:pid(9,5),category:'Reverb'},
+  {name:'Plate',gid:9,fxid:6,id:pid(9,6),category:'Reverb'},
+  {name:'LineSel',gid:4,fxid:1,id:pid(4,1),category:'Filter'},
+  {name:'CmnDrv',gid:6,fxid:1,id:pid(6,1),category:'Drive'},
+ ]};
+ const fsIndex=[{file:'Spool.ZDL',name:'Spool',gid:8,fxid:914}];
+ const head=(name,gid,fxid)=>({name,size:8192,info:{gid,fxid,version:'1.00'}});
+ const files=[head('HALL.ZDL',9,5),head('PLATE.ZDL',9,6),head('LINESEL.ZDL',4,1),head('CMN_DRV.ZDL',6,1),head('SPOOL.ZDL',8,914)];
+ const flst=Array(4108).fill(0);
+ const rec=[0x3e,0x3e,0x3e,0,9,...Array(8).fill(0),...Buffer.from('HALL.ZDL'),...Array(5).fill(0),0x3c,0x3c,0x3c,0,...Array(9).fill(0)];
+ rec.forEach((b,i)=>{flst[i]=b;});
+ const deleted=[];
+ const c=context({DB,fsIndex,fsFiles:{files},String,fsCanWrite:()=>{},fsAllIds:async()=>{},fsProg:()=>{},fsProgAdd:()=>{},
+  fsRead:async()=>flst.slice(),confirm:()=>true,fsDelete:async n=>deleted.push(n),fsSay:()=>{},fsScan_:async()=>{},
+  $:()=>({textContent:''})});
+ vm.runInContext(['const fsRetired=','const fsLocal=','const fsProbeName=','const fsMaybeOurs=','const fsRecord=','const fsListHas=','const FS_LIST=','const FS_BLOCK_DATA=','const fsBlocks=','const FS_SYSTEM_ZDLS='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n')
+  +'\nvar location={hostname:"example.org"},fsZoomFlst=null;\n'+['fsProbe','fsOurs','fsZoomOf','fsRecords','fsCleanOrphans_'].map(fn).join('\n'),c);
+ assert.equal(await c.fsCleanOrphans_(),true);
+ assert.deepEqual(deleted,['PLATE.ZDL']);
+});
